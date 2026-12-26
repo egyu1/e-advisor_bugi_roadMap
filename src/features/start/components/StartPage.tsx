@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StartHeader } from "@/components/layout/StartHeader";
 import { ROUTES } from "@/constants/routes";
 
@@ -50,20 +51,18 @@ export function StartPage() {
             </div>
 
             <div className="flex max-w-md flex-col gap-3 pt-2">
-              <button
-                type="button"
-                data-route={ROUTES.LOGIN}
-                className="h-12 w-full rounded-lg bg-neutral-900 text-sm font-semibold text-white"
+              <Link
+                href={ROUTES.LOGIN}
+                className="flex h-12 w-full items-center justify-center rounded-lg bg-neutral-900 text-sm font-semibold text-white hover:bg-neutral-800"
               >
                 로그인
-              </button>
-              <button
-                type="button"
-                data-route={ROUTES.SIGNUP}
-                className="h-12 w-full rounded-lg border border-neutral-300 bg-white text-sm font-semibold text-neutral-800"
+              </Link>
+              <Link
+                href={ROUTES.SIGNUP}
+                className="flex h-12 w-full items-center justify-center rounded-lg border border-neutral-300 bg-white text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
               >
                 회원가입
-              </button>
+              </Link>
             </div>
           </section>
         </div>
