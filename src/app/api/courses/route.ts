@@ -2,6 +2,7 @@
 // 과목 검색. q 는 과목명·개요에서 찾고, term 은 개설 학기(예: 2026-1)로 거른다.
 import type { NextRequest } from "next/server";
 import { jsonError, TERM_PATTERN } from "@/lib/api/http";
+import { requireUser } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -17,6 +18,9 @@ function toPositiveInt(raw: string | null, fallback: number): number | null {
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   const params = request.nextUrl.searchParams;
   // PostgREST 필터 문법을 깨는 문자 제거
   const q = (params.get("q") ?? "").replace(/[%_\\"(),*]/g, " ").trim().slice(0, 50);

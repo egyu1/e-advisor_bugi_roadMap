@@ -2,8 +2,9 @@
 // 직무(jobId) 또는 목표 문장(jobText)으로 강의계획서 벡터 검색을 해서 과목과 근거를 돌려준다.
 //
 // 1차 버전: AI 추천 이유 생성 없이 검색 결과와 근거만 반환한다(fallback=true, reason=null).
-// TODO(미정): 로그인 확인, 호출 횟수 제한(429), Gemini 로 추천 이유 생성.
+// TODO(미정): 호출 횟수 제한(429), Gemini 로 추천 이유 생성.
 import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, TERM_PATTERN } from "@/lib/api/http";
+import { requireUser } from "@/lib/auth";
 import { embedQuery, EMBED_MODEL, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -30,6 +31,10 @@ type MatchRow = {
 };
 
 export async function POST(request: Request) {
+  // 로그인 사용자만 호출 가능(Gemini 사용량 보호). 호출 횟수 제한은 아직 없음.
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+
   let body: Body;
   try {
     body = (await request.json()) as Body;
