@@ -4,11 +4,10 @@ import type { NextRequest } from "next/server";
 import { jsonError, TERM_PATTERN } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { courseIdsOfferedIn, offeringStatus, type Offering } from "@/lib/terms";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
-
-type Offering = { term: string; confirmed: boolean };
 
 function toPositiveInt(raw: string | null, fallback: number): number | null {
   if (raw === null || raw === "") return fallback;
@@ -35,13 +34,22 @@ export async function GET(request: NextRequest) {
     return jsonError(422, "invalid_input", `page 는 1 이상, pageSize 는 1~${MAX_PAGE_SIZE} 이어야 합니다.`);
   }
 
-  let query = getSupabaseAdmin()
+  const db = getSupabaseAdmin();
+  let query = db
     .from("courses")
     .select("id, name, credits, offerings", { count: "exact" })
     .order("id")
     .range((page - 1) * pageSize, page * pageSize - 1);
   if (q) query = query.or(`name.ilike."%${q}%",overview.ilike."%${q}%"`);
-  if (term) query = query.contains("offerings", JSON.stringify([{ term }]));
+  if (term) {
+    // 같은 학기(1/2학기) 자료가 있으면 그 학기에 개설되는 것으로 본다
+    const offered = await courseIdsOfferedIn(db, term);
+    if ("error" in offered) {
+      console.error("[courses] offering lookup failed:", offered.error);
+      return jsonError(500, "internal", "과목 검색에 실패했습니다.");
+    }
+    query = query.in("id", offered.ids);
+  }
 
   const { data, count, error } = await query;
   if (error) {
@@ -55,6 +63,8 @@ export async function GET(request: NextRequest) {
       name: c.name,
       credits: Number(c.credits),
       offerings: (c.offerings as Offering[]).map((o) => ({ term: o.term, confirmed: o.confirmed })),
+      // term 을 지정한 경우: listed(자료에 그 학기 있음) / expected(같은 학기 기준 예상)
+      ...(term ? { offering: offeringStatus(c.offerings as Offering[], term) } : {}),
     })),
     total: count ?? 0,
     page,

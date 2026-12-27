@@ -7,6 +7,7 @@ import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, TERM_PATTERN } from "@/
 import { requireUser } from "@/lib/auth";
 import { embedQuery, EMBED_MODEL, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { courseIdsOfferedIn } from "@/lib/terms";
 
 const DEFAULT_TOP_K = 5;
 const MAX_TOP_K = 20;
@@ -90,15 +91,25 @@ export async function POST(request: Request) {
   // 후보 과목 제한: 학기 개설 여부, 제외 목록
   let allowedIds: string[] | null = null;
   if (term || excludes.length > 0) {
-    let q = db.from("courses").select("id");
-    if (term) q = q.contains("offerings", JSON.stringify([{ term }]));
-    const { data, error } = await q;
-    if (error) {
-      console.error("[recommend] candidate lookup failed:", error.code);
-      return jsonError(500, "internal", "후보 과목을 불러오지 못했습니다.");
+    let candidateIds: string[];
+    if (term) {
+      // 같은 학기(1/2학기) 자료가 있으면 그 학기에 개설되는 것으로 본다
+      const offered = await courseIdsOfferedIn(db, term as string);
+      if ("error" in offered) {
+        console.error("[recommend] candidate lookup failed:", offered.error);
+        return jsonError(500, "internal", "후보 과목을 불러오지 못했습니다.");
+      }
+      candidateIds = offered.ids;
+    } else {
+      const { data, error } = await db.from("courses").select("id");
+      if (error) {
+        console.error("[recommend] candidate lookup failed:", error.code);
+        return jsonError(500, "internal", "후보 과목을 불러오지 못했습니다.");
+      }
+      candidateIds = data.map((r) => r.id as string);
     }
     const excluded = new Set(excludes as string[]);
-    allowedIds = data.map((r) => r.id as string).filter((id) => !excluded.has(id));
+    allowedIds = candidateIds.filter((id) => !excluded.has(id));
     if (allowedIds.length === 0) {
       return Response.json({ recommendations: [], fallback: true });
     }
