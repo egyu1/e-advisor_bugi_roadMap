@@ -7,16 +7,24 @@ export type ApiErrorCode =
   | "forbidden"
   | "not_found"
   | "invalid_input"
+  | "credit_limit_exceeded"
   | "too_many_requests"
   | "upstream_unavailable"
   | "internal";
 
-export function jsonError(status: number, code: ApiErrorCode, message: string): Response {
-  return Response.json({ error: { code, message } }, { status });
+// details: 화면 표시에 필요한 추가 정보(예: 학점 상한 초과 시 현재·요청 후 학점과 상한)
+export function jsonError(
+  status: number,
+  code: ApiErrorCode,
+  message: string,
+  details?: Record<string, unknown>,
+): Response {
+  return Response.json({ error: details ? { code, message, details } : { code, message } }, { status });
 }
 
 export const TERM_PATTERN = /^\d{4}-[12]$/;
 export const COURSE_ID_PATTERN = /^[A-Za-z0-9]{1,20}$/;
+export const UUID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 // "컴퓨터프로그래밍 3주차: 4장 변수와 자료형" -> "4장 변수와 자료형"
 // 적재 시 검색 품질을 위해 붙인 "과목명 N주차: " 접두어를 표시용으로 제거한다.
