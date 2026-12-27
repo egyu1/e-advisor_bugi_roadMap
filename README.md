@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 부기로드맵 (e-Advisor)
 
-## Getting Started
+한성대학교 학생을 위한 학기별 진로 설계 및 로드맵 서비스의 **단일 레포지토리(Monorepo / Full-stack Next.js)** 입니다.
 
-First, run the development server:
+## 기술 스택
+
+- **Framework**: Next.js (App Router)
+- **Library**: React, TypeScript
+- **Styling**: Tailwind CSS
+
+---
+
+## 브랜치 전략
+
+프론트엔드와 백엔드가 단일 레포지토리에서 협업하므로, 역할별 통합 브랜치(`dev-fe`, `dev-be`)와 개발 최종 통합 브랜치(`dev`), 배포 브랜치(`main`)를 분리해 운영합니다.
+
+### 브랜치 구성
+
+| 브랜치 | 역할 | 설명 |
+| :--- | :--- | :--- |
+| `main` | 배포 브랜치 | 프론트엔드·백엔드 연동 및 최종 검증까지 완료된 **배포 가능한 완벽한 상태**만 유지합니다. |
+| `dev` | 개발 최종 통합 브랜치 | `dev-fe`와 `dev-be`의 작업을 통합하여 API 연동 및 전체 흐름을 검증하는 개발 단계 최종 브랜치입니다. |
+| `dev-fe` | 프론트엔드 개발 브랜치 | 프론트엔드 기능 브랜치들이 머지되는 프론트엔드 전용 개발 브랜치입니다. |
+| `dev-be` | 백엔드 개발 브랜치 | 백엔드 기능 브랜치들이 머지되는 백엔드 전용 개발 브랜치입니다. |
+| `feat-<기능명>` | 기능 개발 브랜치 | 개별 기능 단위 작업을 진행하는 브랜치입니다. (예: `feat-login`, `feat-roadmap-courses`, `feat-auth-api`) |
+
+### 머지 흐름
+
+```text
+feat-<기능명>  ──(PR)──▶  dev-fe (프론트엔드)  ──┐
+                                                 ├──(PR)──▶  dev (개발 최종 통합·연동)  ──(PR)──▶  main (배포)
+feat-<기능명>  ──(PR)──▶  dev-be (백엔드)      ──┘
+```
+
+### 브랜치 네이밍 및 작업 규칙
+
+1. **기능 브랜치 생성**
+   - 프론트엔드 작업은 반드시 최신 `dev-fe`에서 분기합니다.
+     ```bash
+     git checkout dev-fe
+     git pull origin dev-fe
+     git checkout -b feat-<기능명>
+     ```
+   - 백엔드 작업은 반드시 최신 `dev-be`에서 분기합니다.
+     ```bash
+     git checkout dev-be
+     git pull origin dev-be
+     git checkout -b feat-<기능명>
+     ```
+2. **브랜치 네이밍 규칙**
+   - 기능 개발: `feat-<기능명>` (예: `feat-start-page`, `feat-course-search`, `feat-roadmap-api`)
+   - 버그 수정이 필요한 경우: `fix-<내용>` (예: `fix-header-link`)
+   - 설정/구조 변경이 필요한 경우: `chore-<내용>` (예: `chore-folder-setup`)
+   - 참고: Git은 `/`가 포함된 브랜치명(`dev/frontend`)과 동일한 상위 이름(`dev`)을 동시에 만들 수 없으므로, 계층 구분에는 하이픈(`-`)을 사용합니다.
+3. **PR 및 머지 원칙**
+   - `main`과 `dev` 브랜치에는 직접 커밋/푸시하지 않고 Pull Request(PR)를 통해 머지합니다.
+   - `feat-*` → `dev-fe` 또는 `dev-be` 머지 전, `npm run build`와 `npm run lint` 통과를 확인합니다.
+   - `dev`에서 프론트·백엔드 연동 테스트가 완전히 끝난 뒤에만 `main`으로 머지합니다.
+
+---
+
+## 프로젝트 구조
+
+```text
+public/
+└── images/                     # 정적 이미지 에셋
+src/
+├── app/                        # Next.js App Router 페이지 및 API 라우트
+│   ├── api/health/route.ts     # 헬스체크 API
+│   ├── career/                 # 트랙·직무 탐색, 진로와 학업 조건
+│   ├── login/                  # 로그인
+│   ├── portfolio/              # 포트폴리오 편집 및 미리보기
+│   ├── profile/                # 내 정보
+│   ├── roadmap/                # 내 진로로드맵, 과목/비교과 추천, 이수 현황, 공개 설정
+│   ├── senior-roadmaps/        # 선배 로드맵
+│   ├── signup/                 # 회원가입 및 이메일 인증
+│   └── status-preview/         # 상태 미리보기
+├── components/
+│   ├── layout/                 # 헤더 및 공용 페이지 레이아웃 컴포넌트
+│   └── ui/                     # 공용 UI 컴포넌트
+├── constants/                  # 라우트 경로 등 전역 상수
+├── features/                   # 도메인별 기능 모듈 (start, auth, career, roadmap, senior, portfolio)
+├── lib/                        # 공용 유틸리티 및 클라이언트 헬퍼
+└── types/                      # 공통 도메인 타입 정의
+```
+
+---
+
+## 시작하기
+
+### 의존성 설치
+
+```bash
+npm install
+```
+
+### 개발 서버 실행
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 [http://localhost:3000](http://localhost:3000)으로 접속해 확인할 수 있습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 빌드 및 코드 검증
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+npm run lint
+```
