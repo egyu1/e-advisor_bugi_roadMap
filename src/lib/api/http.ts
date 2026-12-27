@@ -2,6 +2,7 @@
 // 상태 코드: 401 로그인 필요, 403 권한 없음, 404 없음, 422 입력 오류, 429 요청 과다, 503 외부 서비스 오류
 
 export type ApiErrorCode =
+  | "conflict"
   | "unauthorized"
   | "forbidden"
   | "not_found"
