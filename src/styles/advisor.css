@@ -597,20 +597,6 @@
   background: var(--advisor-blue);
   border-radius: 4px;
 }
-.advisor-notice {
-  margin: 0;
-  padding: 10px 14px;
-  color: #086246;
-  background: #e9f7ef;
-  border: 1px solid #a8dbc1;
-  border-radius: 9px;
-  font-size: 13px;
-}
-.advisor-notice-error {
-  color: #a42e35;
-  background: #fff3f3;
-  border-color: #ecc1c4;
-}
 .advisor-empty {
   padding: 24px 16px;
   text-align: center;

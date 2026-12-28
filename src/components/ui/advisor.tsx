@@ -191,20 +191,47 @@ export function ProgressBar({
   );
 }
 
-export function Notice({
+export function Alert({
   children,
-  error = false,
+  tone = "info",
 }: {
   children: ReactNode;
-  error?: boolean;
+  tone?: "info" | "success" | "error";
 }) {
   return (
-    <p
-      className={cn("advisor-notice", error && "advisor-notice-error")}
-      role={error ? "alert" : "status"}
+    <div
+      className={cn(
+        "rounded-[10px] p-3 text-sm font-bold",
+        tone === "info" && "bg-primary-light text-primary-hover",
+        tone === "success" && "bg-success-light text-success",
+        tone === "error" && "bg-danger-light text-danger",
+      )}
+      role={tone === "error" ? "alert" : "status"}
     >
       {children}
-    </p>
+    </div>
+  );
+}
+
+export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
+  return <Alert tone={error ? "error" : "success"}>{children}</Alert>;
+}
+
+export function Spinner({ label, size = "small" }: {
+  label: string;
+  size?: "small" | "medium";
+}) {
+  return (
+    <span role="status" className="inline-flex items-center gap-2 text-[13px] text-muted">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "rounded-full border-2 border-primary border-r-transparent motion-safe:animate-spin",
+          size === "small" ? "size-4" : "size-6",
+        )}
+      />
+      {label}
+    </span>
   );
 }
 
