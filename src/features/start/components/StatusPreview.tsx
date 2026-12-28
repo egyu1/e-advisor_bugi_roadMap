@@ -2,11 +2,13 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Notice } from "@/components/ui/advisor";
+import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "@/features/auth/components/AuthResult";
 import { savePrototype } from "@/features/roadmap/model/prototype-store";
 import { useState } from "react";
+
+import { UiPreview } from "./UiPreview";
 
 const STATES = [
   { id: "login-error", label: "로그인 실패" },
@@ -75,6 +77,7 @@ export function StatusPreview() {
   const state = useSearchParams().get("state");
   const router = useRouter();
   const [error, setError] = useState("");
+  if (state === "ui") return <UiPreview />;
   if (state === "login-error" || state === "confirm-error")
     return <AuthResult kind={state} preview />;
   const details =
@@ -129,6 +132,7 @@ export function StatusPreview() {
           {item.label}
         </ButtonLink>
       ))}
+      <ButtonLink href={`${ROUTES.STATUS_PREVIEW}?state=ui`}>공통 UI 미리보기</ButtonLink>
       <ButtonLink href={ROUTES.HOME}>시작으로</ButtonLink>
     </EntryShell>
   );

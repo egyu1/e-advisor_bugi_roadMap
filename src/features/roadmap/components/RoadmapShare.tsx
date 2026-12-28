@@ -7,10 +7,11 @@ import {
   Button,
   ButtonLink,
   Card,
-  Check,
-  Notice,
+  Checkbox,
   EmptyState,
-} from "@/components/ui/advisor";
+  Notice,
+  RadioGroup,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
@@ -53,63 +54,42 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
       <div className="advisor-grid">
         <form onSubmit={save}>
           <Card title="공개 범위">
-            <fieldset className="advisor-stack advisor-stack-tight">
-              <legend className="sr-only">로드맵 공개 범위</legend>
-              <label className="advisor-check">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={draft.visibility === "private"}
-                  onChange={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      visibility: "private",
-                    }))
-                  }
-                />
-                비공개 · 나만 보기
-              </label>
-              <label className="advisor-check">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={draft.visibility === "public"}
-                  onChange={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      visibility: "public",
-                    }))
-                  }
-                />
-                공개 · 학생이 선배 로드맵에서 찾을 수 있음
-              </label>
-            </fieldset>
+            <RadioGroup<ShareSettings["visibility"]>
+              label="로드맵 공개 범위"
+              name="visibility"
+              value={draft.visibility}
+              options={[
+                { value: "private", label: "비공개 · 나만 보기" },
+                { value: "public", label: "공개 · 학생이 선배 로드맵에서 찾을 수 있음" },
+              ]}
+              onChange={(visibility) => setDraft((current) => ({ ...current, visibility }))}
+            />
             <hr className="advisor-divider" />
             <h2 className="advisor-card-title">공개 항목</h2>
-            <Check
+            <Checkbox
               checked={draft.title}
               onChange={(value) => toggle("title", value)}
             >
               목표 직무와 로드맵 제목
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.courses}
               onChange={(value) => toggle("courses", value)}
             >
               학기별 과목 계획
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.activities}
               onChange={(value) => toggle("activities", value)}
             >
               비교과 활동 계획
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.memos}
               onChange={(value) => toggle("memos", value)}
             >
               학기별 계획 메모
-            </Check>
+            </Checkbox>
             <p className="advisor-caption">
               공개로 전환하기 전까지 비공개 상태입니다. 이수 내역과 포트폴리오는
               각각 별도로 관리합니다.

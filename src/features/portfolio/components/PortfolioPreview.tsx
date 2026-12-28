@@ -1,7 +1,7 @@
 "use client";
 
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, ButtonLink, Card, Field } from "@/components/ui/advisor";
+import { Button, ButtonLink, Card, Field } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype } from "@/features/roadmap/model/prototype-store";
 import { courseById, termLabel } from "@/features/roadmap/model/prototype-data";

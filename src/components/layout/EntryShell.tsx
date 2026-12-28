@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Spinner } from "@/components/ui";
 import { StartHeader } from "./StartHeader";
 
 /** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */
@@ -67,9 +68,9 @@ export function EntryShell({
 export function EntryLoading() {
   return (
     <div className="advisor-root entry-root">
-      <p className="p-8" role="status">
-        화면을 불러오는 중입니다…
-      </p>
+      <div className="p-8">
+        <Spinner label="화면을 불러오는 중입니다…" />
+      </div>
     </div>
   );
 }
