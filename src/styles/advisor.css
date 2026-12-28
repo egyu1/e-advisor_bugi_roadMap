@@ -12,10 +12,7 @@
 .advisor-root * {
   box-sizing: border-box;
 }
-.advisor-root button,
-.advisor-root input,
-.advisor-root select,
-.advisor-root textarea {
+:where(.advisor-root) :where(button, input, select, textarea) {
   font: inherit;
 }
 .advisor-root button,
@@ -352,9 +349,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 14px;
+  padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   font-size: 14px;
   line-height: 21px;
   font-weight: 500;
@@ -370,8 +367,16 @@
   background: var(--advisor-blue);
   font-weight: 700;
 }
-.advisor-button-primary:hover {
-  background: #0b43a7;
+.advisor-button-danger {
+  background: var(--color-danger);
+  color: white;
+  font-weight: 700;
+}
+.advisor-button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 85%, black);
+}
+.advisor-button-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
 }
 .advisor-button-secondary {
   color: var(--advisor-ink);
@@ -389,8 +394,16 @@
 .advisor-button-quiet:hover {
   background: var(--advisor-selected);
 }
+.advisor-button:focus-visible {
+  outline: 2px solid var(--color-heading);
+  outline-offset: 2px;
+}
+.advisor-button:disabled:not([aria-busy="true"]) {
+  background: var(--color-disabled);
+  color: var(--color-muted);
+  border-color: transparent;
+}
 .advisor-button:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 .advisor-button-small {
