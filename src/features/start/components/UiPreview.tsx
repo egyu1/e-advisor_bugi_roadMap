@@ -31,7 +31,7 @@ export function UiPreview() {
   const [term, setTerm] = useState("next");
 
   return (
-    <main className="advisor-root min-h-screen">
+    <main className="advisor-root p-6 max-[1001px]:p-3 max-[761px]:p-0">
       <div className="mx-auto grid max-w-5xl gap-5 md:grid-cols-2">
         <header className="flex flex-wrap items-center justify-between gap-3 md:col-span-2">
           <div>
