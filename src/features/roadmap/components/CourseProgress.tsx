@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { AdvisorShell, Bugi } from "@/components/layout/AdvisorShell";
 import {
+  Badge,
   Button,
   ButtonLink,
   Card,
@@ -156,11 +157,13 @@ export function CourseProgress() {
                   return (
                     <div className="advisor-list-item" key={item.courseId}>
                       <strong>{course.name}</strong>
-                      <p
-                        className={`advisor-caption ${item.status === "completed" ? "advisor-success-text" : ""}`}
-                      >
+                      <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
-                        {STATUS_LABELS[item.status]}
+                        {item.status === "planned" ? STATUS_LABELS[item.status] : (
+                          <Badge variant={item.status === "completed" ? "completed" : "ongoing"}>
+                            {STATUS_LABELS[item.status]}
+                          </Badge>
+                        )}
                       </p>
                     </div>
                   );

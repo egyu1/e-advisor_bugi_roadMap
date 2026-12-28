@@ -8,6 +8,7 @@ import {
   ButtonLink,
   Card,
   Check,
+  RadioGroup,
   Notice,
   EmptyState,
 } from "@/components/ui/advisor";
@@ -53,37 +54,16 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
       <div className="advisor-grid">
         <form onSubmit={save}>
           <Card title="공개 범위">
-            <fieldset className="advisor-stack advisor-stack-tight">
-              <legend className="sr-only">로드맵 공개 범위</legend>
-              <label className="advisor-check">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={draft.visibility === "private"}
-                  onChange={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      visibility: "private",
-                    }))
-                  }
-                />
-                비공개 · 나만 보기
-              </label>
-              <label className="advisor-check">
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={draft.visibility === "public"}
-                  onChange={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      visibility: "public",
-                    }))
-                  }
-                />
-                공개 · 학생이 선배 로드맵에서 찾을 수 있음
-              </label>
-            </fieldset>
+            <RadioGroup<ShareSettings["visibility"]>
+              label="로드맵 공개 범위"
+              name="visibility"
+              value={draft.visibility}
+              options={[
+                { value: "private", label: "비공개 · 나만 보기" },
+                { value: "public", label: "공개 · 학생이 선배 로드맵에서 찾을 수 있음" },
+              ]}
+              onChange={(visibility) => setDraft((current) => ({ ...current, visibility }))}
+            />
             <hr className="advisor-divider" />
             <h2 className="advisor-card-title">공개 항목</h2>
             <Check
