@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Input, Notice } from "@/components/ui/advisor";
+import { Button, ButtonLink, Input, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "./AuthResult";
 

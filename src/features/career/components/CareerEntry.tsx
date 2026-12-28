@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink } from "@/components/ui/advisor";
+import { Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { updatePrototype } from "@/features/roadmap/model/prototype-store";
 

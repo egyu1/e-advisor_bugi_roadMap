@@ -7,10 +7,10 @@ import {
   Accordion,
   Button,
   ButtonLink,
+  ConfirmDialog,
   EmptyState,
   Notice,
-} from "@/components/ui/advisor";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
   usePrototype,

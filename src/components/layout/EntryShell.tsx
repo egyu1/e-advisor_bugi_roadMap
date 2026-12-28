@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Spinner } from "@/components/ui/advisor";
+import { Spinner } from "@/components/ui";
 import { StartHeader } from "./StartHeader";
 
 /** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */

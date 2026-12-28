@@ -7,11 +7,11 @@ import {
   Button,
   ButtonLink,
   Card,
-  Check,
-  RadioGroup,
-  Notice,
+  Checkbox,
   EmptyState,
-} from "@/components/ui/advisor";
+  Notice,
+  RadioGroup,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
@@ -66,30 +66,30 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
             />
             <hr className="advisor-divider" />
             <h2 className="advisor-card-title">공개 항목</h2>
-            <Check
+            <Checkbox
               checked={draft.title}
               onChange={(value) => toggle("title", value)}
             >
               목표 직무와 로드맵 제목
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.courses}
               onChange={(value) => toggle("courses", value)}
             >
               학기별 과목 계획
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.activities}
               onChange={(value) => toggle("activities", value)}
             >
               비교과 활동 계획
-            </Check>
-            <Check
+            </Checkbox>
+            <Checkbox
               checked={draft.memos}
               onChange={(value) => toggle("memos", value)}
             >
               학기별 계획 메모
-            </Check>
+            </Checkbox>
             <p className="advisor-caption">
               공개로 전환하기 전까지 비공개 상태입니다. 이수 내역과 포트폴리오는
               각각 별도로 관리합니다.

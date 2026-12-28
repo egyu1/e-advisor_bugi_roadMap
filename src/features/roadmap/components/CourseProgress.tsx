@@ -10,8 +10,8 @@ import {
   EmptyState,
   Field,
   Notice,
-  Progress,
-} from "@/components/ui/advisor";
+  ProgressBar,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
@@ -242,8 +242,8 @@ export function CourseProgress() {
               </Button>
             </div>
             <hr className="advisor-divider" />
-            <Progress label="전공필수" value={credits.required} max={24} />
-            <Progress label="전공선택" value={credits.elective} max={45} />
+            <ProgressBar label="전공필수" value={credits.required} max={24} />
+            <ProgressBar label="전공선택" value={credits.elective} max={45} />
           </Card>
         </form>
       </div>

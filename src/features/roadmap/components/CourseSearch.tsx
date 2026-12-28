@@ -8,13 +8,13 @@ import {
   ButtonLink,
   Card,
   Checkbox,
-  SegmentedControl,
-  SearchInput,
-  Select,
-  Field,
   EmptyState,
+  Field,
   Notice,
-} from "@/components/ui/advisor";
+  SearchInput,
+  SegmentedControl,
+  Select,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
   COURSES,
