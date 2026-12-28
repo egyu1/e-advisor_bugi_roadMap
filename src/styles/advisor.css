@@ -1,16 +1,10 @@
 /* Final Figma palette and shared controls. Scoped to the assigned screens. */
 .advisor-root {
-  --advisor-blue: #1254c9;
-  --advisor-ink: #092a59;
-  --advisor-muted: #36547a;
-  --advisor-line: #c5d7eb;
-  --advisor-pale: #f4f8fd;
-  --advisor-selected: #e2f0ff;
   min-height: 100vh;
   padding: 24px;
   background: #e3edf7;
   color: var(--advisor-ink);
-  font-family: "Noto Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.6;
   word-break: keep-all;
