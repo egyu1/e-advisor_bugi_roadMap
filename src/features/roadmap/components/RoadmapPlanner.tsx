@@ -10,6 +10,7 @@ import {
   EmptyState,
   Notice,
 } from "@/components/ui/advisor";
+import { ConfirmDialog } from "@/components/ui/Dialog";
 import { ROUTES } from "@/constants/routes";
 import {
   usePrototype,
@@ -40,14 +41,18 @@ export function RoadmapPlanner() {
         : [...openTerms, id],
     );
   }
+  const [confirmAdd, setConfirmAdd] = useState(false);
+  const nextSemester = state.semesters.length
+    ? nextTerm(state.semesters[state.semesters.length - 1].id)
+    : state.settings.startTerm;
+
   function addSemester() {
+    setConfirmAdd(false);
     if (state.semesters.length >= 16) {
       setError("미리보기에서는 최대 16학기까지 추가할 수 있습니다.");
       return;
     }
-    const id = state.semesters.length
-      ? nextTerm(state.semesters[state.semesters.length - 1].id)
-      : state.settings.startTerm;
+    const id = nextSemester;
     updatePrototype((current) => ({
       ...current,
       semesters: [
@@ -126,6 +131,14 @@ export function RoadmapPlanner() {
         </>
       }
     >
+      <ConfirmDialog
+        open={confirmAdd}
+        title="다음 학기를 추가할까요?"
+        description={`${termLabel(nextSemester)} · 상한 ${state.settings.creditLimit}학점`}
+        confirmLabel="학기 추가"
+        onConfirm={addSemester}
+        onClose={() => setConfirmAdd(false)}
+      />
       <RoadmapTabs active="plan" />
       {error ? (
         <Notice error>{error}</Notice>
@@ -142,7 +155,7 @@ export function RoadmapPlanner() {
               <ButtonLink href={ROUTES.ROADMAP_COURSES}>
                 과목 검색·추천
               </ButtonLink>
-              <Button variant="secondary" onClick={addSemester}>
+              <Button variant="secondary" onClick={() => setConfirmAdd(true)}>
                 + 학기 추가
               </Button>
             </div>
