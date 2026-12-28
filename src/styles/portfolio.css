@@ -1,0 +1,100 @@
+.portfolio-editor-grid {
+  grid-template-columns: minmax(0, 554fr) minmax(0, 562fr);
+}
+.portfolio-preview-grid {
+  grid-template-columns: minmax(0, 730fr) minmax(0, 386fr);
+}
+.portfolio-document {
+  padding: 22px;
+  gap: 13px;
+}
+.portfolio-document > h2 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 37px;
+  font-weight: 700;
+  letter-spacing: -0.75px;
+  overflow-wrap: anywhere;
+}
+.portfolio-document-section {
+  padding-top: 13px;
+  border-top: 1px solid #c5d9ef;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.portfolio-document-section > h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.portfolio-project-record {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.portfolio-project-record + .portfolio-project-record {
+  margin-top: 10px;
+}
+.portfolio-project-link {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+@media (max-width: 760px) {
+  .portfolio-editor-grid,
+  .portfolio-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portfolio-document {
+    padding: 18px;
+  }
+  .portfolio-document > h2 {
+    font-size: 24px;
+    line-height: 34px;
+  }
+}
+@media print {
+  .portfolio-preview-page .advisor-root {
+    background: white;
+    padding: 0;
+    min-height: 0;
+  }
+  .portfolio-preview-page .advisor-shell {
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .portfolio-preview-page .advisor-app-header,
+  .portfolio-preview-page .advisor-page-heading,
+  .portfolio-preview-page .advisor-preview-note,
+  .portfolio-preview-page .advisor-skip,
+  .portfolio-preview-page .portfolio-export-panel {
+    display: none;
+  }
+  .portfolio-preview-page .advisor-page-content {
+    padding: 0;
+  }
+  .portfolio-preview-grid {
+    display: block;
+  }
+  .portfolio-document {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .portfolio-document-section {
+    break-inside: avoid;
+  }
+  .portfolio-document a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

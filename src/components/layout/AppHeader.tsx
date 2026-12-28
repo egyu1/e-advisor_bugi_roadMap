@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { MAIN_NAV_ITEMS, ROUTES } from "@/constants/routes";
+import { cn } from "@/lib/cn";
 
 interface AppHeaderProps {
   /** 현재 활성화된 경로 */
   activeHref?: string;
   /** 우측 학생 소속/학년 요약 (예: "컴퓨터공학 전공 · 2학년") */
   studentSummary?: string;
+  /** Opt in to the final prototype design without changing other teams' pages. */
+  variant?: "default" | "advisor";
 }
 
 /**
@@ -14,7 +17,37 @@ interface AppHeaderProps {
 export function AppHeader({
   activeHref,
   studentSummary = "컴퓨터공학 전공 · 2학년",
+  variant = "default",
 }: AppHeaderProps) {
+  if (variant === "advisor") {
+    return (
+      <header className="advisor-app-header">
+        <div className="advisor-header-left">
+          <Link href={ROUTES.HOME} className="advisor-brand">
+            e-Advisor
+          </Link>
+          <nav aria-label="주 메뉴">
+            {MAIN_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={activeHref === item.href ? "page" : undefined}
+                className={cn(
+                  "advisor-nav-link",
+                  activeHref === item.href && "is-active",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <Link href={ROUTES.PROFILE} className="advisor-student-summary">
+          {studentSummary}
+        </Link>
+      </header>
+    );
+  }
   return (
     <header className="w-full border-b border-neutral-200 bg-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
