@@ -3,7 +3,8 @@ import {
   Accordion, Alert, Badge, Button, ButtonLink, Card, Checkbox, Field,
   Input, ProgressBar, RadioGroup, SearchInput, SegmentedControl, Select, Spinner,
 } from "@/components/ui/advisor";
-import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Dialog } from "@/components/ui/Dialog";
 import { Toast } from "@/components/ui/Toast";
 import { ROUTES } from "@/constants/routes";
 

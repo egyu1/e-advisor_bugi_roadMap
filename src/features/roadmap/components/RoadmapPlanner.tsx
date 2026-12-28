@@ -10,7 +10,7 @@ import {
   EmptyState,
   Notice,
 } from "@/components/ui/advisor";
-import { ConfirmDialog } from "@/components/ui/Dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ROUTES } from "@/constants/routes";
 import {
   usePrototype,

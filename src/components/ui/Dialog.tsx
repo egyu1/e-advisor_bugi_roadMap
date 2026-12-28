@@ -1,9 +1,8 @@
 "use client";
-
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { Button } from "./advisor";
+import { Button } from "./Button";
 
-type DialogProps = {
+export type DialogProps = {
   open: boolean;
   onClose: () => void;
   title: string;
@@ -14,7 +13,13 @@ type DialogProps = {
 };
 
 export function Dialog({
-  open, onClose, title, description, children, footer, pending,
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  pending,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -39,39 +44,23 @@ export function Dialog({
       className="m-auto w-[min(24rem,90vw)] rounded-2xl border border-line bg-white p-5 font-sans text-sm text-heading backdrop:bg-black/40"
     >
       <div className="flex flex-col gap-3">
-        <h2 id={id} className="text-lg font-bold">{title}</h2>
+        <h2 id={id} className="text-lg font-bold">
+          {title}
+        </h2>
         {description && (
-          <p id={`${id}-description`} className="text-muted">{description}</p>
+          <p id={`${id}-description`} className="text-muted">
+            {description}
+          </p>
         )}
         {children}
         <div className="flex flex-wrap justify-end gap-2">
-          {footer ?? <Button variant="secondary" disabled={pending} onClick={onClose}>닫기</Button>}
+          {footer ?? (
+            <Button variant="secondary" disabled={pending} onClick={onClose}>
+              닫기
+            </Button>
+          )}
         </div>
       </div>
     </dialog>
-  );
-}
-
-export function ConfirmDialog({
-  confirmLabel, onConfirm, danger = false, ...props
-}: Omit<DialogProps, "footer"> & {
-  confirmLabel: string;
-  onConfirm: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <Dialog
-      {...props}
-      footer={
-        <>
-          <Button variant="secondary" disabled={props.pending} onClick={props.onClose}>
-            취소
-          </Button>
-          <Button variant={danger ? "danger" : "primary"} loading={props.pending} onClick={onConfirm}>
-            {confirmLabel}
-          </Button>
-        </>
-      }
-    />
   );
 }
