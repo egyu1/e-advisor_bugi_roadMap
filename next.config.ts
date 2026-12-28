@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/api/portfolios/*/export": ["./node_modules/@expo-google-fonts/nanum-gothic/*/*.ttf"],
+  },
   experimental: {
     agentFeedback: true,
   },
