@@ -580,13 +580,13 @@
   appearance: none;
   border: 0;
   width: 100%;
-  height: 7px;
+  height: 8px;
   overflow: hidden;
-  border-radius: 4px;
-  background: #d6e8fb;
+  border-radius: 6px;
+  background: var(--color-disabled);
 }
 .advisor-progress progress::-webkit-progress-bar {
-  background: #d6e8fb;
+  background: var(--color-disabled);
   border-radius: 4px;
 }
 .advisor-progress progress::-webkit-progress-value {
@@ -620,7 +620,7 @@
   font-size: 13px;
 }
 .advisor-semester {
-  padding: 13px 12px;
+  padding: 16px;
   border: 1px solid var(--advisor-line);
   border-radius: 12px;
   background: white;

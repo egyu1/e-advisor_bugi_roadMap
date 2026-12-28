@@ -113,7 +113,60 @@ export function Checkbox({
   );
 }
 
-export function Progress({
+export function Accordion({
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  summary: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className={cn("advisor-semester", open && "is-open")}>
+      <button
+        type="button"
+        className="advisor-semester-toggle"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={id}
+      >
+        {summary}
+        <span className="advisor-button advisor-button-secondary advisor-button-small">
+          {open ? "접기" : "펼치기"}
+        </span>
+      </button>
+      <div id={id} hidden={!open}>{open && children}</div>
+    </section>
+  );
+}
+
+const badgeColors = {
+  required: "bg-primary-light text-primary-hover",
+  completed: "bg-success-light text-success",
+  ongoing: "bg-disabled text-muted",
+};
+
+export function Badge({
+  variant,
+  children,
+}: {
+  variant: keyof typeof badgeColors;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cn("inline-flex rounded-[20px] px-3 py-1.5 text-[13px] font-bold", badgeColors[variant])}>
+      {children}
+    </span>
+  );
+}
+
+export { ProgressBar as Progress };
+
+export function ProgressBar({
   label,
   value,
   max,
@@ -128,10 +181,12 @@ export function Progress({
       <div>
         <strong id={id}>{label}</strong>
         <span>
-          {value} / {max}학점
+          {value} / {max > 0 ? max : "미정"}학점
         </span>
       </div>
-      <progress aria-labelledby={id} value={value} max={max} />
+      {max > 0 && (
+        <progress aria-labelledby={id} value={Math.max(0, Math.min(value, max))} max={max} />
+      )}
     </div>
   );
 }
