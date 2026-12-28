@@ -86,7 +86,10 @@ export function Field({
   );
 }
 
-export function Check({
+export { RadioGroup, SegmentedControl } from "./Choices";
+export { Checkbox as Check };
+
+export function Checkbox({
   children,
   checked,
   onChange,
