@@ -8,6 +8,8 @@ import {
   ButtonLink,
   Card,
   Check,
+  SearchInput,
+  Select,
   Field,
   EmptyState,
   Notice,
@@ -143,13 +145,11 @@ export function CourseSearch() {
       <div className="advisor-grid advisor-grid-courses">
         <Card title="과목 목록">
           <Field label="과목 검색" htmlFor="course-query">
-            <input
+            <SearchInput
               id="course-query"
-              className="advisor-input"
               placeholder="과목명 또는 학습 주제로 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              type="search"
             />
           </Field>
           <div className="advisor-row" role="group" aria-label="과목 목록 종류">
@@ -275,9 +275,8 @@ export function CourseSearch() {
           )}
           <hr className="advisor-divider" />
           <Field label="담을 학기" htmlFor="course-term">
-            <select
+            <Select
               id="course-term"
-              className="advisor-input"
               value={selectedTerm}
               onChange={(e) => {
                 setTerm(e.target.value);
@@ -289,7 +288,7 @@ export function CourseSearch() {
                   {termLabel(s.id)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <p className="advisor-body">
             {termLabel(selectedTerm)} · 현재 {currentCredits}학점 → 추가 후{" "}

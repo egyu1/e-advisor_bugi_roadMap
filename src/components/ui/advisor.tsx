@@ -2,6 +2,8 @@ import Link from "next/link";
 import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+export { Input, SearchInput, Select } from "./Inputs";
+
 export function Button({
   variant = "primary",
   className,

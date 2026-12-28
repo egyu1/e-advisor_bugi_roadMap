@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Notice } from "@/components/ui/advisor";
+import { Button, ButtonLink, Input, Notice } from "@/components/ui/advisor";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "./AuthResult";
 
@@ -80,9 +80,9 @@ export function CredentialForm({
         <label className="sr-only" htmlFor={`${mode}-email`}>
           이메일
         </label>
-        <input
+        <Input
           id={`${mode}-email`}
-          className="advisor-input entry-input"
+          className="entry-input"
           type="email"
           autoComplete="username"
           placeholder="이메일   student@example.com"
@@ -96,9 +96,9 @@ export function CredentialForm({
           비밀번호
         </label>
         <div className="entry-password">
-          <input
+          <Input
             id={`${mode}-password`}
-            className="advisor-input entry-input"
+            className="entry-input"
             type={showPassword ? "text" : "password"}
             autoComplete={signup ? "new-password" : "current-password"}
             placeholder="비밀번호   ••••••••"
@@ -125,12 +125,12 @@ export function CredentialForm({
           </span>
         )}
         {error && <Notice error>{error}</Notice>}
-        <Button type="submit" disabled={pending}>
-          {pending
-            ? `${signup ? "가입 신청" : "로그인"} 중…`
-            : signup
-              ? "가입 신청"
-              : "로그인"}
+        <Button
+          type="submit"
+          loading={pending}
+          loadingLabel={signup ? "가입 신청 중…" : "로그인 중…"}
+        >
+          {signup ? "가입 신청" : "로그인"}
         </Button>
       </form>
       <ButtonLink href={signup ? ROUTES.LOGIN : ROUTES.SIGNUP}>
