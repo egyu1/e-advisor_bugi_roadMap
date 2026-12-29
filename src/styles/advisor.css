@@ -7,8 +7,8 @@
   --advisor-pale: #f4f8fd;
   --advisor-selected: #e2f0ff;
   min-height: 100vh;
-  padding: 24px;
-  background: #e3edf7;
+  padding: 0;
+  background: var(--advisor-pale);
   color: var(--advisor-ink);
   font-family: "Noto Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
   font-size: 14px;
@@ -43,14 +43,12 @@
 }
 .advisor-shell {
   width: 100%;
-  max-width: 1200px;
-  min-height: calc(100vh - 48px);
-  margin: 0 auto;
+  min-height: 100vh;
+  margin: 0;
   overflow: clip;
-  border: 1px solid var(--advisor-line);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 0;
   background: var(--advisor-pale);
-  box-shadow: 0 3px 8px #0a2e5e0d;
   display: flex;
   flex-direction: column;
 }
@@ -856,18 +854,7 @@
 .advisor-skip:focus {
   top: 12px;
 }
-@media (min-width: 1200px) {
-  .advisor-shell {
-    min-height: max(868px, calc(100vh - 48px));
-  }
-}
 @media (max-width: 1000px) {
-  .advisor-root {
-    padding: 12px;
-  }
-  .advisor-shell {
-    min-height: calc(100vh - 24px);
-  }
   .advisor-grid-roadmap {
     grid-template-columns: minmax(0, 1fr) 260px;
   }

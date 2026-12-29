@@ -26,7 +26,7 @@ const DETAILS = {
     href: ROUTES.ROADMAP_COURSES,
     secondary: "내 로드맵",
     back: ROUTES.ROADMAP,
-    illustration: "courses",
+    illustration: "failure",
   },
   "no-results": {
     section: "검색 결과",
@@ -36,7 +36,7 @@ const DETAILS = {
     href: `${ROUTES.ROADMAP_COURSES}?needed=0&offered=0`,
     secondary: "내 로드맵",
     back: ROUTES.ROADMAP,
-    illustration: "courses",
+    illustration: "empty",
   },
   "save-error": {
     section: "저장 실패",
@@ -46,7 +46,7 @@ const DETAILS = {
     href: ROUTES.ROADMAP,
     secondary: "계획으로",
     back: ROUTES.ROADMAP,
-    illustration: "campus",
+    illustration: "failure",
   },
   duplicate: {
     section: "중복 과목",
@@ -57,7 +57,7 @@ const DETAILS = {
     href: `${ROUTES.ROADMAP}?term=2027-2`,
     secondary: "다른 과목 찾기",
     back: ROUTES.ROADMAP_COURSES,
-    illustration: "courses",
+    illustration: "failure",
   },
   "pdf-error": {
     section: "PDF 오류",
@@ -67,7 +67,7 @@ const DETAILS = {
     href: ROUTES.PORTFOLIO_PREVIEW,
     secondary: "편집으로",
     back: ROUTES.PORTFOLIO,
-    illustration: "campus",
+    illustration: "failure",
   },
 } as const;
 

@@ -77,31 +77,29 @@ export function CredentialForm({
       }
     >
       <form className="entry-form" onSubmit={submit} aria-label={label}>
-        <label className="sr-only" htmlFor={`${mode}-email`}>
-          이메일
-        </label>
-        <input
-          id={`${mode}-email`}
-          className="advisor-input entry-input"
-          type="email"
-          autoComplete="username"
-          placeholder="이메일   student@example.com"
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          disabled={pending}
-        />
-        <label className="sr-only" htmlFor={`${mode}-password`}>
-          비밀번호
-        </label>
-        <div className="entry-password">
+        <div className="entry-credential-field">
+          <label htmlFor={`${mode}-email`}>이메일</label>
+          <input
+            id={`${mode}-email`}
+            className="advisor-input entry-input"
+            type="email"
+            autoComplete="username"
+            placeholder="student@example.com"
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={pending}
+          />
+        </div>
+        <div className="entry-credential-field entry-password">
+          <label htmlFor={`${mode}-password`}>비밀번호</label>
           <input
             id={`${mode}-password`}
             className="advisor-input entry-input"
             type={showPassword ? "text" : "password"}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder="비밀번호   ••••••••"
+            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={signup ? 8 : undefined}
