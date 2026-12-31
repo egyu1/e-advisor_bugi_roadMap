@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { StartHeader } from "./StartHeader";
 import { Bugi } from "./AdvisorShell";
+import { BugiLoading } from "@/components/loading/BugiLoading";
+import type { BugiLoadingVariant } from "@/components/loading/loading-variants";
 
 /** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */
 export function EntryShell({
@@ -86,12 +88,16 @@ export function EntryShell({
   );
 }
 
-export function EntryLoading() {
+export function EntryLoading({
+  variant = "journey",
+  title,
+}: {
+  variant?: BugiLoadingVariant;
+  title?: string;
+}) {
   return (
     <div className="advisor-root entry-root">
-      <p className="p-8" role="status">
-        화면을 불러오는 중입니다…
-      </p>
+      <BugiLoading variant={variant} title={title} layout="page" />
     </div>
   );
 }

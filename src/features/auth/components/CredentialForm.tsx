@@ -7,6 +7,7 @@ import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui/advisor";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "./AuthResult";
+import { BugiLoading } from "@/components/loading/BugiLoading";
 
 export function CredentialForm({
   mode,
@@ -76,7 +77,12 @@ export function CredentialForm({
           : "계정 정보를 확인하고 내 계획을 이어가세요."
       }
     >
-      <form className="entry-form" onSubmit={submit} aria-label={label}>
+      <form
+        className="entry-form"
+        onSubmit={submit}
+        aria-label={label}
+        aria-busy={pending}
+      >
         <div className="entry-credential-field">
           <label htmlFor={`${mode}-email`}>이메일</label>
           <input
@@ -131,6 +137,14 @@ export function CredentialForm({
               : "로그인"}
         </Button>
       </form>
+      {pending && (
+        <BugiLoading
+          layout="inline"
+          variant="journey"
+          title={signup ? "가입 요청을 처리하고 있어요" : "로그인하고 있어요"}
+          description="연결이 완료되면 다음 화면으로 안내할게요."
+        />
+      )}
       <ButtonLink href={signup ? ROUTES.LOGIN : ROUTES.SIGNUP}>
         {signup ? "로그인으로" : "회원가입"}
       </ButtonLink>

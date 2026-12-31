@@ -7,8 +7,11 @@ import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "@/features/auth/components/AuthResult";
 import { savePrototype } from "@/features/roadmap/model/prototype-store";
 import { useState } from "react";
+import { LoadingPreview } from "./LoadingPreview";
+import { isBugiLoadingVariant } from "@/components/loading/loading-variants";
 
 const STATES = [
+  { id: "loading", label: "부기 로딩 애니메이션" },
   { id: "login-error", label: "로그인 실패" },
   { id: "confirm-error", label: "인증 만료" },
   { id: "recommend-error", label: "추천 실패" },
@@ -72,9 +75,15 @@ const DETAILS = {
 } as const;
 
 export function StatusPreview() {
-  const state = useSearchParams().get("state");
+  const params = useSearchParams();
+  const state = params.get("state");
   const router = useRouter();
   const [error, setError] = useState("");
+  if (state === "loading") {
+    const phase = params.get("phase");
+    const variant = isBugiLoadingVariant(phase) ? phase : "search";
+    return <LoadingPreview key={variant} initialVariant={variant} />;
+  }
   if (state === "login-error" || state === "confirm-error")
     return <AuthResult kind={state} preview />;
   const details =

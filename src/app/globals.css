@@ -2,6 +2,7 @@
 @import "../styles/advisor.css";
 @import "../styles/onboarding.css";
 @import "../styles/portfolio.css";
+@import "../styles/loading.css";
 
 :root {
   --background: #fafafa;
