@@ -43,6 +43,7 @@ export function SeniorRoadmaps() {
         id: terms[i],
         creditLimit: current.settings.creditLimit,
         memo: "",
+        activity: s.activity,
         courses: s.courses.map((courseId) => ({
           courseId,
           status: "planned" as const,

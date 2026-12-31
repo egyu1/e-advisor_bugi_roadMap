@@ -176,6 +176,11 @@ export function CourseProgress() {
                   이 학기에는 담은 과목이 없어요. 로드맵에서 과목을 담아 주세요.
                 </EmptyState>
               )
+            ) : semester?.activity ? (
+              <div className="advisor-list-item">
+                <strong>{semester.activity}</strong>
+                <p className="advisor-caption">계획</p>
+              </div>
             ) : (
               <EmptyState>아직 등록된 비교과 이수 내역이 없습니다.</EmptyState>
             )}

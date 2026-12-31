@@ -1,4 +1,4 @@
-import { jobsResponse, majors, meResponse, terms as TERMS } from "./mock-data";
+import { extracurricularsResponse, jobsResponse, majors, meResponse, terms as TERMS } from "./mock-data";
 
 export type CourseStatus = "planned" | "in-progress" | "completed";
 export type Category = "전필" | "전선" | "교양";
@@ -22,6 +22,7 @@ export interface PreviewSemester {
   creditLimit: number;
   courses: PlannedCourse[];
   memo: string;
+  activity?: string;
 }
 export interface PreviewSettings {
   job: string;
@@ -195,6 +196,7 @@ export const INITIAL_STATE: PreviewState = {
     },
     {
       id: "2027-2",
+      activity: extracurricularsResponse.items[0].title,
       creditLimit: 18,
       memo: "",
       courses: [
