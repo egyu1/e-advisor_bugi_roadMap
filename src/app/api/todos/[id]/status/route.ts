@@ -67,21 +67,19 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
       console.error("[todos/status] complete_course failed:", error.code);
       return jsonError(500, "internal", "이수 처리에 실패했습니다.");
     }
+  } else if (todo.type === "course" && todo.status === "done") {
+    const { error } = await db.rpc("undo_course_completion", { todo_id: id, next_status: status });
+    if (error?.code === "P0002") return jsonError(404, "not_found", "항목을 찾을 수 없습니다.");
+    if (error?.code === "PGRST202") return jsonError(503, "upstream_unavailable", "이수 취소 DB 함수가 필요합니다.");
+    if (error) return jsonError(500, "internal", "이수 취소에 실패했습니다.");
   } else {
-    const { error } = await db.from("todos").update({ status }).eq("id", id);
+    const { data: updated, error } = await db.from("todos").update({ status })
+      .eq("id", id).eq("status", todo.status).select("id").maybeSingle();
     if (error) {
       console.error("[todos/status] update failed:", error.code);
       return jsonError(500, "internal", "상태를 바꾸지 못했습니다.");
     }
-    if (todo.type === "course" && todo.status === "done" && status !== "done") {
-      const { error: delError } = await db
-        .from("course_history")
-        .delete()
-        .eq("user_id", auth.userId)
-        .eq("course_id", todo.course_id)
-        .eq("term", todo.term);
-      if (delError) console.error("[todos/status] history cleanup failed:", delError.code);
-    }
+    if (!updated) return jsonError(409, "conflict", "항목이 변경되었습니다. 다시 조회해 주세요.");
   }
 
   const { data, error } = await db.from("todos").select(todoFields).eq("id", id).single();
