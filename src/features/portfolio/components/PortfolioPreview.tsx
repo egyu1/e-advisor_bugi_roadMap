@@ -109,7 +109,6 @@ export function PortfolioPreview() {
         season={career ? "night" : "spring"}
         pose={career ? 16 : 3}
         activeHref={ROUTES.PORTFOLIO}
-        studentSummary={`${roadmap.settings.major} 전공 · 2학년`}
         actions={
           <ButtonLink href={ROUTES.PORTFOLIO}>포트폴리오 편집</ButtonLink>
         }

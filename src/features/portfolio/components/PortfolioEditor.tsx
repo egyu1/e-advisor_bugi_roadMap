@@ -98,7 +98,6 @@ export function PortfolioEditor() {
       season="fall"
       pose={16}
       activeHref={ROUTES.PORTFOLIO}
-      studentSummary={`${roadmap.settings.major} 전공 · 2학년`}
       actions={<Button onClick={() => preview()}>미리보기</Button>}
     >
       {error ? (
