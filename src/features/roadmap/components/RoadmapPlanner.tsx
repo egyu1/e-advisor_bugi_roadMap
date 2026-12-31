@@ -23,6 +23,7 @@ import {
   termLabel,
   nextTerm,
 } from "../model/prototype-data";
+import { creditLimits } from "../model/mock-data";
 import { GraduationSummary } from "./GraduationSummary";
 import { RoadmapTabs } from "./RoadmapTabs";
 
@@ -278,7 +279,7 @@ export function RoadmapPlanner() {
                         setError("");
                       }}
                     >
-                      {[15, 18, 21, 24].map((limit) => (
+                      {creditLimits.map((limit) => (
                         <option value={limit} key={limit}>
                           {limit}학점
                         </option>

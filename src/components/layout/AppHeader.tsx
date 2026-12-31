@@ -1,3 +1,7 @@
+"use client";
+
+import { usePrototype } from "@/features/roadmap/model/prototype-store";
+import { studentSummary as formatSummary } from "@/features/roadmap/model/prototype-data";
 import Link from "next/link";
 import { MAIN_NAV_ITEMS, ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/cn";
@@ -16,9 +20,11 @@ interface AppHeaderProps {
  */
 export function AppHeader({
   activeHref,
-  studentSummary = "컴퓨터공학 전공 · 2학년",
+  studentSummary,
   variant = "default",
 }: AppHeaderProps) {
+  const { settings } = usePrototype();
+  const summary = studentSummary ?? formatSummary(settings);
   if (variant === "advisor") {
     return (
       <header className="advisor-app-header">
@@ -43,7 +49,7 @@ export function AppHeader({
           </nav>
         </div>
         <Link href={ROUTES.PROFILE} className="advisor-student-summary">
-          {studentSummary}
+          {summary}
         </Link>
       </header>
     );
@@ -85,7 +91,7 @@ export function AppHeader({
           href={ROUTES.PROFILE}
           className="text-sm text-neutral-500 hover:text-neutral-900"
         >
-          {studentSummary}
+          {summary}
         </Link>
       </div>
     </header>

@@ -1,3 +1,5 @@
+import { extracurricularsResponse, jobsResponse, majors, meResponse, terms as TERMS } from "./mock-data";
+
 export type CourseStatus = "planned" | "in-progress" | "completed";
 export type Category = "전필" | "전선" | "교양";
 export interface PreviewCourse {
@@ -20,6 +22,7 @@ export interface PreviewSemester {
   creditLimit: number;
   courses: PlannedCourse[];
   memo: string;
+  activity?: string;
 }
 export interface PreviewSettings {
   job: string;
@@ -43,22 +46,14 @@ export interface PreviewState {
   share: ShareSettings;
 }
 
-export const JOBS = [
-  {
-    name: "백엔드 개발자",
-    description: "웹 서비스의 API, 서버, 데이터베이스를 개발합니다.",
-  },
-  {
-    name: "프론트엔드 개발자",
-    description: "사용자가 만나는 웹 화면과 인터랙션을 개발합니다.",
-  },
-  {
-    name: "데이터 분석가",
-    description: "데이터를 분석하고 서비스에 필요한 인사이트를 찾습니다.",
-  },
-];
+const profile = meResponse.profile;
+const defaultJob = jobsResponse.items[0].name;
 
-const TERMS = ["2027-1", "2027-2", "2028-1", "2028-2"];
+export function studentSummary(settings: PreviewSettings) {
+  return [settings.major + " 전공", profile.currentGrade && profile.currentGrade + "학년"]
+    .filter(Boolean).join(" · ");
+}
+
 export const COURSES: PreviewCourse[] = [
   {
     id: "data-structures",
@@ -180,13 +175,13 @@ export const COURSES: PreviewCourse[] = [
 export const INITIAL_STATE: PreviewState = {
   version: 1,
   settings: {
-    job: "백엔드 개발자",
-    major: "컴퓨터공학",
-    admissionYear: "2026",
-    startTerm: "2027-1",
+    job: defaultJob,
+    major: majors.find((major) => major.id === profile.majorId)!.name,
+    admissionYear: String(profile.admissionYear),
+    startTerm: TERMS[0],
     creditLimit: 18,
   },
-  title: "나의 백엔드 개발자 로드맵",
+  title: `나의 ${defaultJob} 로드맵`,
   semesters: [
     {
       id: "2027-1",
@@ -201,6 +196,7 @@ export const INITIAL_STATE: PreviewState = {
     },
     {
       id: "2027-2",
+      activity: extracurricularsResponse.items[0].title,
       creditLimit: 18,
       memo: "",
       courses: [
@@ -247,25 +243,6 @@ export function semesterCredits(semester: PreviewSemester) {
     (total, item) => total + courseById(item.courseId).credits,
     0,
   );
-}
-export function graduationCredits(state: PreviewState) {
-  const completed = state.semesters
-    .flatMap((semester) => semester.courses)
-    .filter((item) => item.status === "completed")
-    .map((item) => courseById(item.courseId));
-  return {
-    total: 28 + completed.reduce((sum, course) => sum + course.credits, 0),
-    required:
-      3 +
-      completed
-        .filter((course) => course.category === "전필")
-        .reduce((sum, course) => sum + course.credits, 0),
-    elective:
-      6 +
-      completed
-        .filter((course) => course.category === "전선")
-        .reduce((sum, course) => sum + course.credits, 0),
-  };
 }
 export const STATUS_LABELS: Record<CourseStatus, string> = {
   planned: "계획",

@@ -10,13 +10,13 @@ import {
   EmptyState,
   Field,
   Notice,
-  ProgressBar,
 } from "@/components/ui";
+import { mockProgress } from "../model/graduation";
+import { MajorProgress } from "./MajorProgress";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
   courseById,
-  graduationCredits,
   semesterCredits,
   termLabel,
   STATUS_LABELS,
@@ -30,14 +30,15 @@ export function CourseProgress() {
   const semester =
     state.semesters.find((s) => s.id === term) ?? state.semesters[0];
   const [tab, setTab] = useState("courses");
-  const [courseId, setCourseId] = useState("digital-logic");
+  const [courseId, setCourseId] = useState("");
   const entry =
     semester?.courses.find((c) => c.courseId === courseId) ??
+    semester?.courses.find((c) => c.status === "in-progress") ??
     semester?.courses[0];
   const [status, setStatus] = useState<CourseStatus | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const credits = graduationCredits(state);
+  const progress = mockProgress(state);
   const completed =
     semester?.courses.filter((c) => c.status === "completed") ?? [];
   const completedCredits = completed.reduce(
@@ -53,7 +54,9 @@ export function CourseProgress() {
     (sum, c) => sum + (courseById(c.courseId).count ?? 1),
     0,
   );
-  const percent = Math.round((credits.total / 130) * 100);
+  const percent = progress.requiredCredits
+    ? Math.min(100, Math.round((progress.totalCredits / progress.requiredCredits) * 100))
+    : null;
   const label = semester ? termLabel(semester.id) : "선택한 학기";
   function save(event: FormEvent) {
     event.preventDefault();
@@ -94,16 +97,16 @@ export function CourseProgress() {
       <RoadmapTabs active="progress" />
       <div className="advisor-stats">
         <Card className="advisor-stat">
-          <strong className="advisor-stat-number">{percent}%</strong>
+          <strong className="advisor-stat-number">{percent === null ? "미정" : percent + "%"}</strong>
           <p className="advisor-caption">
-            졸업 달성률 · {credits.total} / 130학점
+            졸업 달성률 · {progress.totalCredits} / {progress.requiredCredits ?? "미정"}학점
           </p>
           <div className="advisor-climb" aria-hidden="true">
             <div className="advisor-climb-track">
               {Array.from({ length: 34 }, (_, i) => (
                 <i
                   key={i}
-                  className={i / 33 <= percent / 100 ? "is-complete" : ""}
+                  className={percent !== null && i < (percent / 100) * 34 ? "is-complete" : ""}
                   style={{
                     transform: `translateY(${25 - 50 * (0.5 - Math.cos((i / 33) * Math.PI) / 2)}px)`,
                   }}
@@ -173,6 +176,11 @@ export function CourseProgress() {
                   이 학기에는 담은 과목이 없어요. 로드맵에서 과목을 담아 주세요.
                 </EmptyState>
               )
+            ) : semester?.activity ? (
+              <div className="advisor-list-item">
+                <strong>{semester.activity}</strong>
+                <p className="advisor-caption">계획</p>
+              </div>
             ) : (
               <EmptyState>아직 등록된 비교과 이수 내역이 없습니다.</EmptyState>
             )}
@@ -242,8 +250,7 @@ export function CourseProgress() {
               </Button>
             </div>
             <hr className="advisor-divider" />
-            <ProgressBar label="전공필수" value={credits.required} max={24} />
-            <ProgressBar label="전공선택" value={credits.elective} max={45} />
+            <MajorProgress progress={progress} />
           </Card>
         </form>
       </div>

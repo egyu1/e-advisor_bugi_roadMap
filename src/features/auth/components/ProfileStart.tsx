@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
+import { majorLabel } from "@/features/roadmap/model/mock-data";
 import { usePrototype } from "@/features/roadmap/model/prototype-store";
 
 export function ProfileStart({ configured }: { configured: boolean }) {
@@ -36,7 +37,7 @@ export function ProfileStart({ configured }: { configured: boolean }) {
     <EntryShell
       section="내 정보"
       title="어디서 시작할까요?"
-      description={`${settings.major === "컴퓨터공학" ? "컴퓨터공학부" : settings.major}　·　${settings.admissionYear}학번　·　학기당 ${settings.creditLimit}학점`}
+      description={`${majorLabel(settings.major)}　·　${settings.admissionYear}학번　·　학기당 ${settings.creditLimit}학점`}
     >
       <ButtonLink variant="primary" href={ROUTES.CAREER_TRACKS}>
         1학년　관심 분야로 트랙 찾기

@@ -26,6 +26,7 @@ export function RoadmapShare() {
 }
 function ShareForm({ initial }: { initial: ShareSettings }) {
   const state = usePrototype();
+  const activities = state.semesters.filter((s) => s.activity);
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState("");
@@ -150,9 +151,13 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
           {draft.activities && (
             <div className="advisor-list-item">
               <strong>비교과 계획</strong>
-              <p className="advisor-caption">
-                웹 서비스 개발 과정 · 2027년 2학기
-              </p>
+              {activities.length ? activities.map((semester) => (
+                <p className="advisor-caption" key={semester.id}>
+                  {semester.activity} · {termLabel(semester.id)}
+                </p>
+              )) : (
+                <p className="advisor-caption">아직 담은 비교과 활동이 없습니다.</p>
+              )}
             </div>
           )}
           {!draft.title &&
