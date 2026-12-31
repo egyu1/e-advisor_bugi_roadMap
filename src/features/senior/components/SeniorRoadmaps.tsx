@@ -19,7 +19,8 @@ import {
 export function SeniorRoadmaps() {
   const router = useRouter();
   const state = usePrototype();
-  const [query, setQuery] = useState("백엔드 개발자");
+  const [search, setQuery] = useState<string | null>(null);
+  const query = search ?? state.settings.job;
   const [majorOnly, setMajorOnly] = useState(true);
   const [selected, setSelected] = useState(SENIOR_ROADMAPS[0].id);
   const [error, setError] = useState("");
