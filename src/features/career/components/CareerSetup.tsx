@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import { Button, Card, Field, Notice } from "@/components/ui";
 import {
-  JOBS,
   INITIAL_STATE,
+  studentSummary,
   termLabel,
   nextTerm,
   type PreviewSettings,
@@ -16,6 +16,7 @@ import {
   updatePrototype,
   savePrototype,
 } from "@/features/roadmap/model/prototype-store";
+import { admissionYears, creditLimits, jobsResponse, majors, terms } from "@/features/roadmap/model/mock-data";
 import { ROUTES } from "@/constants/routes";
 
 export function CareerSetup() {
@@ -33,7 +34,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
   const [settings, setSettings] = useState(initial);
   const [method, setMethod] = useState("new");
   const [error, setError] = useState("");
-  const job = JOBS.find((item) => item.name === settings.job);
+  const job = jobsResponse.items.find((item) => item.name === settings.job);
   const set = <K extends keyof PreviewSettings>(
     key: K,
     value: PreviewSettings[K],
@@ -79,7 +80,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
     <AdvisorShell
       title="진로와 학업 조건"
       description="목표 직무를 고르고 계획을 시작할 학기와 적용할 졸업요건을 확인합니다."
-      studentSummary={`${settings.major} 전공 · 2학년`}
+      studentSummary={studentSummary(settings)}
     >
       <form className="advisor-grid advisor-grid-career" onSubmit={submit}>
         <div className="advisor-stack">
@@ -95,8 +96,8 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                 required
               />
               <datalist id="career-jobs">
-                {JOBS.map((item) => (
-                  <option key={item.name} value={item.name} />
+                {jobsResponse.items.map((item) => (
+                  <option key={item.id} value={item.name} />
                 ))}
               </datalist>
             </Field>
@@ -122,9 +123,9 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.major}
                   onChange={(e) => set("major", e.target.value)}
                 >
-                  <option>컴퓨터공학</option>
-                  <option>IT응용시스템공학</option>
-                  <option>정보시스템공학</option>
+                  {majors.map((major) => (
+                    <option key={major.id}>{major.name}</option>
+                  ))}
                 </select>
               </Field>
               <Field label="시작 학기" htmlFor="career-term">
@@ -134,7 +135,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.startTerm}
                   onChange={(e) => set("startTerm", e.target.value)}
                 >
-                  {["2027-1", "2027-2", "2028-1", "2028-2"].map((term) => (
+                  {terms.map((term) => (
                     <option key={term} value={term}>
                       {termLabel(term)}
                     </option>
@@ -148,7 +149,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.admissionYear}
                   onChange={(e) => set("admissionYear", e.target.value)}
                 >
-                  {["2024", "2025", "2026", "2027"].map((year) => (
+                  {admissionYears.map((year) => (
                     <option key={year} value={year}>
                       {year}학번 졸업요건
                     </option>
@@ -162,7 +163,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.creditLimit}
                   onChange={(e) => set("creditLimit", Number(e.target.value))}
                 >
-                  {[15, 18, 21, 24].map((limit) => (
+                  {creditLimits.map((limit) => (
                     <option key={limit} value={limit}>
                       {limit}학점
                     </option>
