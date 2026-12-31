@@ -242,25 +242,6 @@ export function semesterCredits(semester: PreviewSemester) {
     0,
   );
 }
-export function graduationCredits(state: PreviewState) {
-  const completed = state.semesters
-    .flatMap((semester) => semester.courses)
-    .filter((item) => item.status === "completed")
-    .map((item) => courseById(item.courseId));
-  return {
-    total: 28 + completed.reduce((sum, course) => sum + course.credits, 0),
-    required:
-      3 +
-      completed
-        .filter((course) => course.category === "전필")
-        .reduce((sum, course) => sum + course.credits, 0),
-    elective:
-      6 +
-      completed
-        .filter((course) => course.category === "전선")
-        .reduce((sum, course) => sum + course.credits, 0),
-  };
-}
 export const STATUS_LABELS: Record<CourseStatus, string> = {
   planned: "계획",
   "in-progress": "수강 중",
