@@ -22,6 +22,7 @@ import {
   termLabel,
   semesterCredits,
 } from "../model/prototype-data";
+import { mockProgress } from "../model/graduation";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 
 export function CourseSearch() {
@@ -40,10 +41,19 @@ export function CourseSearch() {
   const [mode, setMode] = useState("recommended");
   const [offered, setOffered] = useState(params.get("offered") !== "0");
   const [needed, setNeeded] = useState(params.get("needed") !== "0");
-  const [selected, setSelected] = useState<string[]>(["networks"]);
-  const [focused, setFocused] = useState("networks");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [focused, setFocused] = useState("");
   const [excerptOpen, setExcerptOpen] = useState(false);
   const [error, setError] = useState("");
+  const { requirements } = mockProgress(state);
+  function isNeeded(category: string) {
+    return requirements.some((row) =>
+      !row.satisfied && (
+        (category === "전필" && row.category === "major_required") ||
+        (category === "전선" && row.category === "major_elective")
+      )
+    );
+  }
   const results = COURSES.filter(
     (c) =>
       c.count === undefined &&
@@ -53,17 +63,10 @@ export function CourseSearch() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   ).sort((a, b) => {
-    // Keep the prototype's three recommendation examples first. When enabled,
-    // the graduation filter gives required-major courses priority thereafter.
-    const preferred = ["networks", "security", "web"];
-    const ai = preferred.indexOf(a.id),
-      bi = preferred.indexOf(b.id);
-    if (ai >= 0 || bi >= 0) return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
-    return needed
-      ? Number(b.category === "전필") - Number(a.category === "전필")
-      : 0;
+    const priority = needed ? Number(isNeeded(b.category)) - Number(isNeeded(a.category)) : 0;
+    return priority || Number(!!b.recommended) - Number(!!a.recommended);
   });
-  const course = courseById(focused);
+  const course = results.find((item) => item.id === focused) ?? results[0];
   const selectedCourses = selected.map(courseById);
   const currentCredits = semester ? semesterCredits(semester) : 0;
   const afterCredits =
@@ -205,67 +208,73 @@ export function CourseSearch() {
           </div>
         </Card>
         <Card title="추천 근거">
-          <div>
-            <h3 className="advisor-strong">{course.name}</h3>
-            <p className="advisor-caption">
-              {course.category === "전필" ? "전공필수" : "전공선택"} ·{" "}
-              {course.credits}학점 · {termLabel(selectedTerm)} 개설 예시
-            </p>
-          </div>
-          <p className="advisor-body">
-            {course.description ??
-              "과목의 기본 정보와 개설 학기를 확인해 주세요."}
-          </p>
-          {course.evidence ? (
+          {course ? (
             <>
-              {!excerptOpen && (
-                <div className="advisor-inset">
-                  <h3 className="advisor-card-title">
-                    강의계획서에서 확인한 내용
-                  </h3>
-                  <strong>
-                    {course.evidence.week}주차 수업계획 〈
-                    {course.evidence.title}〉
-                  </strong>
-                  <p className="advisor-caption">
-                    자료 · {course.name} 강의계획서 / 업로드 자료 예시
-                  </p>
-                </div>
-              )}
               <div>
-                <Button
-                  variant="secondary"
-                  onClick={() => setExcerptOpen(!excerptOpen)}
-                  aria-expanded={excerptOpen}
-                  aria-controls="syllabus-excerpt"
-                >
-                  강의계획서 발췌 {excerptOpen ? "접기" : "보기"}
-                </Button>
+                <h3 className="advisor-strong">{course.name}</h3>
+                <p className="advisor-caption">
+                  {course.category === "전필" ? "전공필수" : "전공선택"} ·{" "}
+                  {course.credits}학점 · {course.terms.includes(selectedTerm) ? termLabel(selectedTerm) + " 개설 예시" : "개설 정보 없음"}
+                </p>
               </div>
-              {excerptOpen && (
-                <div
-                  className="advisor-inset advisor-inset-blue"
-                  id="syllabus-excerpt"
-                >
-                  <strong>{course.name} 강의계획서</strong>
-                  <p className="advisor-body">
-                    {course.evidence.week}주차 · {course.evidence.title}
-                  </p>
-                  <p className="advisor-body">{course.evidence.excerpt}</p>
+              <p className="advisor-body">
+                {course.description ??
+                  "과목의 기본 정보와 개설 학기를 확인해 주세요."}
+              </p>
+              {course.evidence ? (
+                <>
+                  {!excerptOpen && (
+                    <div className="advisor-inset">
+                      <h3 className="advisor-card-title">
+                        강의계획서에서 확인한 내용
+                      </h3>
+                      <strong>
+                        {course.evidence.week}주차 수업계획 〈
+                        {course.evidence.title}〉
+                      </strong>
+                      <p className="advisor-caption">
+                        자료 · {course.name} 강의계획서 / 업로드 자료 예시
+                      </p>
+                    </div>
+                  )}
+                  <div>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setExcerptOpen(!excerptOpen)}
+                      aria-expanded={excerptOpen}
+                      aria-controls="syllabus-excerpt"
+                    >
+                      강의계획서 발췌 {excerptOpen ? "접기" : "보기"}
+                    </Button>
+                  </div>
+                  {excerptOpen && (
+                    <div
+                      className="advisor-inset advisor-inset-blue"
+                      id="syllabus-excerpt"
+                    >
+                      <strong>{course.name} 강의계획서</strong>
+                      <p className="advisor-body">
+                        {course.evidence.week}주차 · {course.evidence.title}
+                      </p>
+                      <p className="advisor-body">{course.evidence.excerpt}</p>
+                      <p className="advisor-caption">
+                        기존 와이어프레임의 강의계획서 예시
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="advisor-inset">
+                  <strong>강의계획서 근거가 부족한 경우</strong>
                   <p className="advisor-caption">
-                    기존 와이어프레임의 강의계획서 예시
+                    과목명, 이수구분, 학점, 개설 학기를 확인해 주세요. 확인된 근거가
+                    없어 추천 이유를 표시하지 않습니다.
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <div className="advisor-inset">
-              <strong>강의계획서 근거가 부족한 경우</strong>
-              <p className="advisor-caption">
-                과목명, 이수구분, 학점, 개설 학기를 확인해 주세요. 확인된 근거가
-                없어 추천 이유를 표시하지 않습니다.
-              </p>
-            </div>
+            <EmptyState>표시할 과목이 없습니다.</EmptyState>
           )}
           <hr className="advisor-divider" />
           <Field label="담을 학기" htmlFor="course-term">
