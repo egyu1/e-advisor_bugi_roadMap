@@ -7,10 +7,13 @@ import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "@/features/auth/components/AuthResult";
 import { savePrototype } from "@/features/roadmap/model/prototype-store";
 import { useState } from "react";
+import { LoadingPreview } from "./LoadingPreview";
+import { isBugiLoadingVariant } from "@/components/loading/loading-variants";
 
 import { UiPreview } from "./UiPreview";
 
 const STATES = [
+  { id: "loading", label: "부기 로딩 애니메이션" },
   { id: "login-error", label: "로그인 실패" },
   { id: "confirm-error", label: "인증 만료" },
   { id: "recommend-error", label: "추천 실패" },
@@ -28,7 +31,7 @@ const DETAILS = {
     href: ROUTES.ROADMAP_COURSES,
     secondary: "내 로드맵",
     back: ROUTES.ROADMAP,
-    illustration: "courses",
+    illustration: "failure",
   },
   "no-results": {
     section: "검색 결과",
@@ -38,7 +41,7 @@ const DETAILS = {
     href: `${ROUTES.ROADMAP_COURSES}?needed=0&offered=0`,
     secondary: "내 로드맵",
     back: ROUTES.ROADMAP,
-    illustration: "courses",
+    illustration: "empty",
   },
   "save-error": {
     section: "저장 실패",
@@ -48,7 +51,7 @@ const DETAILS = {
     href: ROUTES.ROADMAP,
     secondary: "계획으로",
     back: ROUTES.ROADMAP,
-    illustration: "campus",
+    illustration: "failure",
   },
   duplicate: {
     section: "중복 과목",
@@ -59,7 +62,7 @@ const DETAILS = {
     href: `${ROUTES.ROADMAP}?term=2027-2`,
     secondary: "다른 과목 찾기",
     back: ROUTES.ROADMAP_COURSES,
-    illustration: "courses",
+    illustration: "failure",
   },
   "pdf-error": {
     section: "PDF 오류",
@@ -69,14 +72,20 @@ const DETAILS = {
     href: ROUTES.PORTFOLIO_PREVIEW,
     secondary: "편집으로",
     back: ROUTES.PORTFOLIO,
-    illustration: "campus",
+    illustration: "failure",
   },
 } as const;
 
 export function StatusPreview() {
-  const state = useSearchParams().get("state");
+  const params = useSearchParams();
+  const state = params.get("state");
   const router = useRouter();
   const [error, setError] = useState("");
+  if (state === "loading") {
+    const phase = params.get("phase");
+    const variant = isBugiLoadingVariant(phase) ? phase : "search";
+    return <LoadingPreview key={variant} initialVariant={variant} />;
+  }
   if (state === "ui") return <UiPreview />;
   if (state === "login-error" || state === "confirm-error")
     return <AuthResult kind={state} preview />;
@@ -132,7 +141,9 @@ export function StatusPreview() {
           {item.label}
         </ButtonLink>
       ))}
-      <ButtonLink href={`${ROUTES.STATUS_PREVIEW}?state=ui`}>공통 UI 미리보기</ButtonLink>
+      <ButtonLink href={`${ROUTES.STATUS_PREVIEW}?state=ui`}>
+        공통 UI 미리보기
+      </ButtonLink>
       <ButtonLink href={ROUTES.HOME}>시작으로</ButtonLink>
     </EntryShell>
   );

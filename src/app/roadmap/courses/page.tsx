@@ -1,15 +1,10 @@
 import { Suspense } from "react";
 import { CourseSearch } from "@/features/roadmap/components/CourseSearch";
+import { EntryLoading } from "@/components/layout/EntryShell";
 
 export default function RoadmapCoursesPage() {
   return (
-    <Suspense
-      fallback={
-        <p className="p-8" role="status">
-          화면을 불러오는 중입니다…
-        </p>
-      }
-    >
+    <Suspense fallback={<EntryLoading variant="search" />}>
       <CourseSearch />
     </Suspense>
   );

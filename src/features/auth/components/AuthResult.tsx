@@ -39,6 +39,7 @@ export function AuthResult({
       section={result.section}
       title={result.title}
       description={result.description}
+      illustration={kind === "complete" ? "campus" : "failure"}
     >
       <ButtonLink variant="primary" href={result.href}>
         {result.label}

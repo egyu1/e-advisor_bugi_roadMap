@@ -7,6 +7,7 @@ import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Input, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "./AuthResult";
+import { BugiLoading } from "@/components/loading/BugiLoading";
 
 export function CredentialForm({
   mode,
@@ -76,32 +77,35 @@ export function CredentialForm({
           : "계정 정보를 확인하고 내 계획을 이어가세요."
       }
     >
-      <form className="entry-form" onSubmit={submit} aria-label={label}>
-        <label className="sr-only" htmlFor={`${mode}-email`}>
-          이메일
-        </label>
-        <Input
-          id={`${mode}-email`}
-          className="entry-input"
-          type="email"
-          autoComplete="username"
-          placeholder="이메일   student@example.com"
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          disabled={pending}
-        />
-        <label className="sr-only" htmlFor={`${mode}-password`}>
-          비밀번호
-        </label>
-        <div className="entry-password">
+      <form
+        className="entry-form"
+        onSubmit={submit}
+        aria-label={label}
+        aria-busy={pending}
+      >
+        <div className="entry-credential-field">
+          <label htmlFor={`${mode}-email`}>이메일</label>
+          <Input
+            id={`${mode}-email`}
+            className="entry-input"
+            type="email"
+            autoComplete="username"
+            placeholder="student@example.com"
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={pending}
+          />
+        </div>
+        <div className="entry-credential-field entry-password">
+          <label htmlFor={`${mode}-password`}>비밀번호</label>
           <Input
             id={`${mode}-password`}
             className="entry-input"
             type={showPassword ? "text" : "password"}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder="비밀번호   ••••••••"
+            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={signup ? 8 : undefined}
@@ -133,6 +137,14 @@ export function CredentialForm({
           {signup ? "가입 신청" : "로그인"}
         </Button>
       </form>
+      {pending && (
+        <BugiLoading
+          layout="inline"
+          variant="journey"
+          title={signup ? "가입 요청을 처리하고 있어요" : "로그인하고 있어요"}
+          description="연결이 완료되면 다음 화면으로 안내할게요."
+        />
+      )}
       <ButtonLink href={signup ? ROUTES.LOGIN : ROUTES.SIGNUP}>
         {signup ? "로그인으로" : "회원가입"}
       </ButtonLink>
