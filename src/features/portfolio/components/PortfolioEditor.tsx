@@ -6,11 +6,11 @@ import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import {
   Button,
   Card,
-  Check,
+  Checkbox,
   EmptyState,
   Field,
   Notice,
-} from "@/components/ui/advisor";
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype } from "@/features/roadmap/model/prototype-store";
 import { courseById } from "@/features/roadmap/model/prototype-data";
@@ -183,16 +183,16 @@ export function PortfolioEditor() {
         </Card>
         <Card title="포트폴리오에 넣을 기록">
           <h3 className="advisor-strong">로드맵·이수 내역</h3>
-          <Check
+          <Checkbox
             checked={draft.includePlan}
             onChange={(value) =>
               updatePortfolio((current) => ({ ...current, includePlan: value }))
             }
           >
             대표 로드맵 요약과 다음 학기 계획
-          </Check>
+          </Checkbox>
           {completed.map((entry) => (
-            <Check
+            <Checkbox
               key={entry.courseId}
               checked={draft.selectedCourseIds.includes(entry.courseId)}
               onChange={(checked) =>
@@ -214,7 +214,7 @@ export function PortfolioEditor() {
               <span className="advisor-success-text">
                 {courseById(entry.courseId).name} · 이수 완료
               </span>
-            </Check>
+            </Checkbox>
           ))}
           {!completed.length && (
             <EmptyState>
@@ -226,7 +226,7 @@ export function PortfolioEditor() {
           <h3 className="advisor-strong">활동과 결과물</h3>
           {draft.projects.map((project, index) => (
             <div className="advisor-stack advisor-stack-tight" key={project.id}>
-              <Check
+              <Checkbox
                 checked={project.selected}
                 onChange={(selected) =>
                   updatePortfolio((current) => ({
@@ -238,7 +238,7 @@ export function PortfolioEditor() {
                 }
               >
                 {project.title}
-              </Check>
+              </Checkbox>
               <Field
                 label={
                   index === 0 ? "결과물 링크" : `${project.title} 결과물 링크`

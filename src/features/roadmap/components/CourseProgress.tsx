@@ -3,14 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { AdvisorShell, Bugi } from "@/components/layout/AdvisorShell";
 import {
+  Badge,
   Button,
   ButtonLink,
   Card,
   EmptyState,
   Field,
   Notice,
-  Progress,
-} from "@/components/ui/advisor";
+  ProgressBar,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
@@ -156,11 +157,13 @@ export function CourseProgress() {
                   return (
                     <div className="advisor-list-item" key={item.courseId}>
                       <strong>{course.name}</strong>
-                      <p
-                        className={`advisor-caption ${item.status === "completed" ? "advisor-success-text" : ""}`}
-                      >
+                      <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
-                        {STATUS_LABELS[item.status]}
+                        {item.status === "planned" ? STATUS_LABELS[item.status] : (
+                          <Badge variant={item.status === "completed" ? "completed" : "ongoing"}>
+                            {STATUS_LABELS[item.status]}
+                          </Badge>
+                        )}
                       </p>
                     </div>
                   );
@@ -239,8 +242,8 @@ export function CourseProgress() {
               </Button>
             </div>
             <hr className="advisor-divider" />
-            <Progress label="전공필수" value={credits.required} max={24} />
-            <Progress label="전공선택" value={credits.elective} max={45} />
+            <ProgressBar label="전공필수" value={credits.required} max={24} />
+            <ProgressBar label="전공선택" value={credits.elective} max={45} />
           </Card>
         </form>
       </div>

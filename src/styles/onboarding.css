@@ -1,9 +1,5 @@
 /* Figma V2 onboarding: 1200 × 970 canvas, 485px artwork, 515px content. */
 .advisor-root.entry-root {
-  --advisor-blue: #1054d4;
-  --advisor-ink: #092858;
-  --advisor-muted: #456081;
-  --advisor-line: #b9cde5;
   padding: 0;
   background: #f5f9ff;
   min-height: 100vh;

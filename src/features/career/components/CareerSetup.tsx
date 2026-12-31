@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, Card, Field, Notice } from "@/components/ui/advisor";
+import { Button, Card, Field, Notice } from "@/components/ui";
 import {
   JOBS,
   INITIAL_STATE,

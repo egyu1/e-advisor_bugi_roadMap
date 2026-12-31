@@ -2,13 +2,15 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Notice } from "@/components/ui/advisor";
+import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "@/features/auth/components/AuthResult";
 import { savePrototype } from "@/features/roadmap/model/prototype-store";
 import { useState } from "react";
 import { LoadingPreview } from "./LoadingPreview";
 import { isBugiLoadingVariant } from "@/components/loading/loading-variants";
+
+import { UiPreview } from "./UiPreview";
 
 const STATES = [
   { id: "loading", label: "부기 로딩 애니메이션" },
@@ -84,6 +86,7 @@ export function StatusPreview() {
     const variant = isBugiLoadingVariant(phase) ? phase : "search";
     return <LoadingPreview key={variant} initialVariant={variant} />;
   }
+  if (state === "ui") return <UiPreview />;
   if (state === "login-error" || state === "confirm-error")
     return <AuthResult kind={state} preview />;
   const details =
@@ -138,6 +141,9 @@ export function StatusPreview() {
           {item.label}
         </ButtonLink>
       ))}
+      <ButtonLink href={`${ROUTES.STATUS_PREVIEW}?state=ui`}>
+        공통 UI 미리보기
+      </ButtonLink>
       <ButtonLink href={ROUTES.HOME}>시작으로</ButtonLink>
     </EntryShell>
   );

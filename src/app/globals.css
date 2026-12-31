@@ -4,7 +4,31 @@
 @import "../styles/portfolio.css";
 @import "../styles/loading.css";
 
+@theme static {
+  --color-primary: #1254c9;
+  --color-primary-hover: #073a99;
+  --color-primary-light: #eaf2ff;
+  --color-heading: #092a59;
+  --color-muted: #36547a;
+  --color-surface: #f4f8fe;
+  --color-line: #b8cbe3;
+  --color-disabled: #dfe6ef;
+  --color-danger: #b02c38;
+  --color-danger-light: #fff0ef;
+  --color-success: #09654b;
+  --color-success-light: #def6ec;
+  --radius-control: 9px;
+  --font-sans: "Noto Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
+}
+
+/* 기존 화면의 CSS 변수와 공용 UI가 같은 팔레트를 사용합니다. */
 :root {
+  --advisor-blue: var(--color-primary);
+  --advisor-ink: var(--color-heading);
+  --advisor-muted: var(--color-muted);
+  --advisor-line: var(--color-line);
+  --advisor-pale: var(--color-surface);
+  --advisor-selected: var(--color-primary-light);
   --background: #fafafa;
   --foreground: #171717;
 }

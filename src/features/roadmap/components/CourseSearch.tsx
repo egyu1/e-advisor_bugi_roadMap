@@ -7,11 +7,14 @@ import {
   Button,
   ButtonLink,
   Card,
-  Check,
-  Field,
+  Checkbox,
   EmptyState,
+  Field,
   Notice,
-} from "@/components/ui/advisor";
+  SearchInput,
+  SegmentedControl,
+  Select,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
   COURSES,
@@ -143,37 +146,28 @@ export function CourseSearch() {
       <div className="advisor-grid advisor-grid-courses">
         <Card title="과목 목록">
           <Field label="과목 검색" htmlFor="course-query">
-            <input
+            <SearchInput
               id="course-query"
-              className="advisor-input"
               placeholder="과목명 또는 학습 주제로 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              type="search"
             />
           </Field>
-          <div className="advisor-row" role="group" aria-label="과목 목록 종류">
-            <button
-              className={`advisor-tab advisor-tab-soft ${mode === "recommended" ? "is-active" : ""}`}
-              onClick={() => setMode("recommended")}
-              aria-pressed={mode === "recommended"}
-            >
-              추천 과목
-            </button>
-            <button
-              className={`advisor-tab advisor-tab-soft ${mode === "all" ? "is-active" : ""}`}
-              onClick={() => setMode("all")}
-              aria-pressed={mode === "all"}
-            >
-              전체 개설 과목
-            </button>
-          </div>
-          <Check checked={offered} onChange={setOffered}>
+          <SegmentedControl
+            label="과목 목록 종류"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "recommended", label: "추천 과목" },
+              { value: "all", label: "전체 개설 과목" },
+            ]}
+          />
+          <Checkbox checked={offered} onChange={setOffered}>
             {termLabel(selectedTerm)} 개설 과목만
-          </Check>
-          <Check checked={needed} onChange={setNeeded}>
+          </Checkbox>
+          <Checkbox checked={needed} onChange={setNeeded}>
             졸업요건 충족에 도움이 되는 과목
-          </Check>
+          </Checkbox>
           <hr className="advisor-divider" />
           <h3 className="advisor-strong">담을 과목 선택</h3>
           <div
@@ -185,12 +179,12 @@ export function CourseSearch() {
                 className={`advisor-result ${selected.includes(item.id) ? "is-selected" : ""}`}
                 key={item.id}
               >
-                <Check
+                <Checkbox
                   checked={selected.includes(item.id)}
                   onChange={(checked) => toggle(item.id, checked)}
                 >
                   {item.name} · {item.category} · {item.credits}학점
-                </Check>
+                </Checkbox>
                 <p className="advisor-caption">
                   {item.evidence
                     ? "강의계획서 근거 있음"
@@ -275,9 +269,8 @@ export function CourseSearch() {
           )}
           <hr className="advisor-divider" />
           <Field label="담을 학기" htmlFor="course-term">
-            <select
+            <Select
               id="course-term"
-              className="advisor-input"
               value={selectedTerm}
               onChange={(e) => {
                 setTerm(e.target.value);
@@ -289,7 +282,7 @@ export function CourseSearch() {
                   {termLabel(s.id)}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <p className="advisor-body">
             {termLabel(selectedTerm)} · 현재 {currentCredits}학점 → 추가 후{" "}

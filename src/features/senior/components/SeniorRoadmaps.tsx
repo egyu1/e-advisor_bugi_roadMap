@@ -3,13 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import {
-  Button,
-  Card,
-  EmptyState,
-  Field,
-  Notice,
-} from "@/components/ui/advisor";
+import { Button, Card, EmptyState, Field, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
   SENIOR_ROADMAPS,

@@ -7,7 +7,7 @@ import {
   BUGI_LOADING_VARIANTS,
   type BugiLoadingVariant,
 } from "@/components/loading/loading-variants";
-import { Button, ButtonLink } from "@/components/ui/advisor";
+import { Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 
 export function LoadingPreview({
