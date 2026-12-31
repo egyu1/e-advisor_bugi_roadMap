@@ -4,6 +4,7 @@ import { ROUTES } from "@/constants/routes";
 interface StartHeaderProps {
   /** 헤더 좌측에 표시할 현재 위치 텍스트 (예: "한성대학교 / 시작") */
   locationLabel?: string;
+  variant?: "default" | "entry";
 }
 
 /**
@@ -11,7 +12,27 @@ interface StartHeaderProps {
  */
 export function StartHeader({
   locationLabel = "한성대학교 / 시작",
+  variant = "default",
 }: StartHeaderProps) {
+  if (variant === "entry") {
+    return (
+      <header className="entry-header">
+        <div className="entry-header-inner">
+          <div className="entry-header-left">
+            <Link href={ROUTES.HOME} className="entry-brand">
+              부기로드맵
+            </Link>
+            <p className="entry-breadcrumb">
+              한성대학교 <span aria-hidden="true">/</span> {locationLabel}
+            </p>
+          </div>
+          <Link className="entry-status-link" href={ROUTES.STATUS_PREVIEW}>
+            상태 테스트
+          </Link>
+        </div>
+      </header>
+    );
+  }
   return (
     <header className="w-full border-b border-neutral-200 bg-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">

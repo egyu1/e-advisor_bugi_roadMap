@@ -1,0 +1,1029 @@
+/* Final Figma palette and shared controls. Scoped to the assigned screens. */
+.advisor-root {
+  min-height: 100vh;
+  padding: 24px;
+  background: #e3edf7;
+  color: var(--advisor-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.advisor-root * {
+  box-sizing: border-box;
+}
+:where(.advisor-root) :where(button, input, select, textarea) {
+  font: inherit;
+}
+.advisor-root button,
+.advisor-root a,
+.advisor-root input,
+.advisor-root select,
+.advisor-root textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+.advisor-root button:not(:disabled),
+.advisor-root select,
+.advisor-root input[type="checkbox"],
+.advisor-root input[type="radio"] {
+  cursor: pointer;
+}
+.advisor-root :focus-visible {
+  outline: 3px solid #86b5ff;
+  outline-offset: 3px;
+}
+.advisor-shell {
+  width: 100%;
+  max-width: 1200px;
+  min-height: calc(100vh - 48px);
+  margin: 0 auto;
+  overflow: clip;
+  border: 1px solid var(--advisor-line);
+  border-radius: 16px;
+  background: var(--advisor-pale);
+  box-shadow: 0 3px 8px #0a2e5e0d;
+  display: flex;
+  flex-direction: column;
+}
+.advisor-shell > main {
+  flex: 1;
+}
+.advisor-app-header {
+  min-height: 65px;
+  padding: 14px 32px;
+  border-bottom: 1px solid #c5d9ef;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.advisor-header-left {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.advisor-brand {
+  color: var(--advisor-blue);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.23px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.advisor-app-header nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.advisor-nav-link {
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: var(--advisor-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.advisor-nav-link:hover {
+  background: var(--advisor-selected);
+}
+.advisor-nav-link.is-active {
+  background: var(--advisor-blue);
+  color: white;
+  font-weight: 700;
+}
+.advisor-student-summary {
+  font-size: 13px;
+  color: var(--advisor-muted);
+  text-decoration: none;
+}
+.advisor-page-heading {
+  min-height: 122px;
+  padding: 28px 32px 16px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #eaf5ff;
+}
+.advisor-page-heading::before {
+  content: "";
+  position: absolute;
+  top: 35px;
+  left: 13px;
+  width: 6px;
+  height: 35px;
+  background: #ffce36;
+  border-radius: 3px;
+}
+.advisor-page-titles {
+  position: relative;
+  z-index: 1;
+  max-width: 740px;
+}
+.advisor-page-titles h1 {
+  margin: 0;
+  font-size: 38px;
+  line-height: 49px;
+  font-weight: 700;
+  letter-spacing: -0.85px;
+}
+.advisor-page-titles p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--advisor-muted);
+}
+.advisor-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.advisor-campus {
+  position: absolute;
+  width: 407px;
+  height: 122px;
+  top: 0;
+  left: calc(50% + 9px);
+  z-index: -1;
+  overflow: hidden;
+}
+.advisor-campus-scene {
+  position: absolute;
+  inset: 0 1px;
+  background-image: url("/images/figma/campus-seasons.png");
+  background-size: 203.25% 444.44%;
+  background-position: 0.785% 6.99%;
+}
+.advisor-campus-summer .advisor-campus-scene {
+  background-position: 99.215% 6.99%;
+}
+.advisor-campus-autumn .advisor-campus-scene {
+  background-position: 99.215% 93.01%;
+}
+.advisor-campus-night .advisor-campus-scene {
+  background-position: 0.785% 93.01%;
+}
+.advisor-campus-fall .advisor-campus-scene {
+  background-position: 0.785% 50%;
+}
+.advisor-campus-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #eaf5ff 0%,
+    #eaf5ff00 29%,
+    #eaf5ff00 71%,
+    #eaf5ff 100%
+  );
+}
+.advisor-bugi {
+  position: relative;
+  display: block;
+  width: 110px;
+  height: 110px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 5px 13px #081f4721;
+  flex-shrink: 0;
+}
+.advisor-campus > .advisor-bugi {
+  position: absolute;
+  top: 6px;
+  left: 169px;
+}
+.advisor-bugi-crop {
+  position: absolute;
+  width: 74%;
+  height: 74%;
+  top: 13%;
+  left: 13%;
+  overflow: hidden;
+}
+.advisor-bugi-crop > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: url("/images/figma/bugi-sprites.png");
+  background-size: 409.84% 409.84%;
+  background-repeat: no-repeat;
+}
+.advisor-bugi-small {
+  width: 50px;
+  height: 50px;
+}
+.advisor-bugi-crop > .advisor-bugi-career {
+  background-image: url("/images/figma/bugi-careers.png");
+  background-size: 307.38% 307.38%;
+}
+.advisor-page-content {
+  padding: 4px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.advisor-preview-note {
+  padding: 12px 24px;
+  font-size: 11px;
+  text-align: center;
+  color: #5a7393;
+}
+.advisor-card {
+  min-width: 0;
+  padding: 17px 16px;
+  border: 1px solid var(--advisor-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 3px 4px #0a2e5e0d;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.advisor-card-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.23px;
+}
+.advisor-card-large {
+  padding: 18px 20px;
+  gap: 12px;
+}
+.advisor-card-large > .advisor-card-title {
+  font-size: 21px;
+  line-height: 32px;
+}
+.advisor-card-blue {
+  background: var(--advisor-selected);
+  border-color: transparent;
+}
+.advisor-grid {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.advisor-grid-career {
+  grid-template-columns: minmax(0, 736fr) minmax(0, 380fr);
+}
+.advisor-grid-roadmap {
+  grid-template-columns: minmax(0, 810fr) minmax(0, 306fr);
+}
+.advisor-grid-courses {
+  grid-template-columns: minmax(0, 536fr) minmax(0, 580fr);
+}
+.advisor-grid-senior {
+  grid-template-columns: minmax(0, 498fr) minmax(0, 618fr);
+}
+.advisor-grid-progress {
+  grid-template-columns: minmax(0, 696fr) minmax(0, 420fr);
+}
+.advisor-stack {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+.advisor-stack-tight {
+  gap: 10px;
+}
+.advisor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.advisor-between {
+  justify-content: space-between;
+}
+.advisor-section-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.advisor-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--advisor-muted);
+}
+.advisor-caption {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--advisor-muted);
+}
+.advisor-strong {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.advisor-divider {
+  height: 1px;
+  border: 0;
+  background: #c5d9ef;
+  margin: 0;
+}
+.advisor-inset {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--advisor-pale);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.advisor-inset-blue {
+  background: var(--advisor-selected);
+}
+.advisor-button {
+  min-height: 41px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+  flex-shrink: 0;
+}
+.advisor-button-primary {
+  color: white;
+  background: var(--advisor-blue);
+  font-weight: 700;
+}
+.advisor-button-danger {
+  background: var(--color-danger);
+  color: white;
+  font-weight: 700;
+}
+.advisor-button-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 85%, black);
+}
+.advisor-button-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.advisor-button-secondary {
+  color: var(--advisor-ink);
+  background: white;
+  border-color: var(--advisor-line);
+}
+.advisor-button-secondary:hover {
+  background: var(--advisor-selected);
+  border-color: #83afe1;
+}
+.advisor-button-quiet {
+  color: var(--advisor-muted);
+  background: transparent;
+}
+.advisor-button-quiet:hover {
+  background: var(--advisor-selected);
+}
+.advisor-button:focus-visible {
+  outline: 2px solid var(--color-heading);
+  outline-offset: 2px;
+}
+.advisor-button:disabled:not([aria-busy="true"]) {
+  background: var(--color-disabled);
+  color: var(--color-muted);
+  border-color: transparent;
+}
+.advisor-button:disabled {
+  cursor: not-allowed;
+}
+.advisor-button-small {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.advisor-button-full {
+  width: 100%;
+}
+.advisor-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.advisor-field > label,
+.advisor-field-label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+}
+.advisor-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--advisor-line);
+  border-radius: var(--radius-control);
+  background: white;
+  color: var(--advisor-ink);
+  padding: 10px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.advisor-input::placeholder {
+  color: #637e9f;
+}
+.advisor-input:focus {
+  border-color: var(--advisor-blue);
+  box-shadow: inset 0 0 0 1px var(--advisor-blue);
+}
+.advisor-input:disabled {
+  background: var(--color-disabled);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.advisor-search {
+  position: relative;
+}
+.advisor-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-muted);
+}
+.advisor-search .advisor-input {
+  padding-left: 38px;
+}
+.advisor-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  box-shadow: none;
+}
+.advisor-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.advisor-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--advisor-muted);
+  font-size: 14px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.advisor-check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--advisor-blue);
+}
+.advisor-radio {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--advisor-blue);
+}
+.advisor-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 13px;
+  border: 1px solid var(--advisor-line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 3px 4px #0a2e5e0d;
+  cursor: pointer;
+}
+.advisor-choice.is-selected {
+  background: var(--advisor-selected);
+}
+.advisor-choice > strong {
+  font-size: 19px;
+  line-height: 28px;
+}
+.advisor-choice > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--advisor-muted);
+}
+.advisor-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.advisor-tabs a {
+  text-decoration: none;
+}
+.advisor-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  border-radius: 9px;
+  color: var(--advisor-muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+.advisor-tab.is-active {
+  color: white;
+  background: var(--advisor-blue);
+  font-weight: 700;
+}
+.advisor-tab:not(.is-active):hover {
+  background: var(--advisor-selected);
+}
+.advisor-tab-soft {
+  border-color: var(--advisor-line);
+  background: white;
+}
+.advisor-tab-soft.is-active {
+  background: var(--advisor-selected);
+  border-color: transparent;
+  color: var(--advisor-ink);
+}
+.advisor-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.advisor-progress > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.advisor-progress strong {
+  font-size: 14px;
+}
+.advisor-progress span {
+  color: var(--advisor-muted);
+  font-size: 13px;
+}
+.advisor-progress progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-disabled);
+}
+.advisor-progress progress::-webkit-progress-bar {
+  background: var(--color-disabled);
+  border-radius: 4px;
+}
+.advisor-progress progress::-webkit-progress-value {
+  background: var(--advisor-blue);
+  border-radius: 4px;
+}
+.advisor-progress progress::-moz-progress-bar {
+  background: var(--advisor-blue);
+  border-radius: 4px;
+}
+.advisor-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--advisor-muted);
+  border: 1px dashed var(--advisor-line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.advisor-semester {
+  padding: 16px;
+  border: 1px solid var(--advisor-line);
+  border-radius: 12px;
+  background: white;
+}
+.advisor-semester.is-open {
+  background: var(--advisor-selected);
+}
+.advisor-semester-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+}
+.advisor-semester-toggle strong {
+  font-size: 20px;
+  line-height: 30px;
+}
+.advisor-credit-badge {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #ffefac;
+  font-size: 13px;
+  color: var(--advisor-ink);
+}
+.advisor-credit-badge.is-full {
+  color: #885200;
+}
+.advisor-course-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  text-align: left;
+}
+.advisor-course-table th {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--advisor-muted);
+}
+.advisor-course-table th:last-child {
+  text-align: right;
+}
+.advisor-course-table td {
+  background: white;
+  padding: 8px 10px;
+}
+.advisor-course-table td:first-child {
+  border-radius: 6px 0 0 6px;
+  font-weight: 700;
+}
+.advisor-course-table td:last-child {
+  border-radius: 0 6px 6px 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--advisor-muted);
+}
+.advisor-course-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.advisor-course-tools select {
+  max-width: 125px;
+  min-height: 30px;
+  border: 1px solid var(--advisor-line);
+  border-radius: 6px;
+  background: white;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.advisor-remove {
+  border: 0;
+  background: none;
+  color: #9d3440;
+  font-size: 12px;
+  padding: 4px;
+}
+.advisor-result {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  border: 1px solid var(--advisor-line);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: white;
+  text-align: left;
+}
+.advisor-result.is-selected {
+  background: var(--advisor-selected);
+}
+.advisor-result .advisor-check {
+  color: var(--advisor-ink);
+  font-weight: 700;
+}
+.advisor-result p {
+  margin: 0;
+}
+.advisor-result-detail {
+  margin-top: 6px;
+  padding-left: 24px;
+}
+.advisor-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 0;
+  border-bottom: 1px solid #c5d9ef;
+}
+.advisor-list-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.advisor-list-item:first-child {
+  padding-top: 0;
+}
+.advisor-success-text {
+  color: #087452;
+}
+.advisor-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.advisor-stat {
+  position: relative;
+  padding: 13px 15px;
+  gap: 4px;
+  overflow: hidden;
+}
+.advisor-stat-number {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.75px;
+}
+.advisor-climb {
+  position: absolute;
+  inset: 12px 16px 10px auto;
+  width: 42%;
+  height: 65px;
+  pointer-events: none;
+}
+.advisor-climb-track {
+  position: absolute;
+  inset: 5px 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.advisor-climb-track i {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #adcae7;
+}
+.advisor-climb-track i.is-complete {
+  background: var(--advisor-blue);
+}
+.advisor-climb > .advisor-bugi {
+  position: absolute;
+  top: 0;
+  left: 12%;
+}
+.advisor-auth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--advisor-line);
+  background: white;
+}
+.advisor-login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  width: 100%;
+  max-width: 1024px;
+  padding: 72px 40px;
+  margin: auto;
+  align-items: center;
+}
+.advisor-login-visual {
+  position: relative;
+  isolation: isolate;
+  min-height: 400px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #eaf5ff;
+}
+.advisor-login-visual .advisor-campus {
+  width: 100%;
+  left: 0;
+  top: 45px;
+  transform: scale(1.6);
+}
+.advisor-login-visual .advisor-campus > .advisor-bugi {
+  display: none;
+}
+.advisor-login-visual > .advisor-bugi {
+  position: absolute;
+  top: 170px;
+  left: calc(50% - 55px);
+  transform: scale(1.4);
+}
+.advisor-login-slogan {
+  position: absolute;
+  bottom: 28px;
+  width: 100%;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+}
+.advisor-login h1 {
+  font-size: 32px;
+  line-height: 1.4;
+  font-weight: 700;
+  margin: 0;
+}
+.advisor-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.advisor-password {
+  position: relative;
+}
+.advisor-password input {
+  padding-right: 64px;
+}
+.advisor-password button {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  height: 45px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  color: var(--advisor-muted);
+}
+.advisor-text-link {
+  color: var(--advisor-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.advisor-skip {
+  position: fixed;
+  top: -100px;
+  left: 20px;
+  z-index: 100;
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+}
+.advisor-skip:focus {
+  top: 12px;
+}
+@media (min-width: 1200px) {
+  .advisor-shell {
+    min-height: max(868px, calc(100vh - 48px));
+  }
+}
+@media (max-width: 1000px) {
+  .advisor-root {
+    padding: 12px;
+  }
+  .advisor-shell {
+    min-height: calc(100vh - 24px);
+  }
+  .advisor-grid-roadmap {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .advisor-page-titles h1 {
+    font-size: 32px;
+  }
+  .advisor-campus {
+    left: 48%;
+    opacity: 0.55;
+  }
+  .advisor-page-titles p {
+    max-width: 540px;
+  }
+  .advisor-page-heading {
+    align-items: flex-start;
+  }
+  .advisor-heading-actions {
+    padding-top: 14px;
+  }
+  .advisor-course-tools {
+    flex-wrap: wrap;
+  }
+  .advisor-climb {
+    opacity: 0.5;
+  }
+}
+@media (max-width: 760px) {
+  .advisor-root {
+    padding: 0;
+  }
+  .advisor-shell {
+    border: 0;
+    border-radius: 0;
+    min-height: 100vh;
+  }
+  .advisor-app-header {
+    padding: 12px 20px;
+    align-items: flex-start;
+  }
+  .advisor-header-left {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .advisor-app-header nav {
+    margin-left: -10px;
+  }
+  .advisor-student-summary {
+    font-size: 11px;
+    max-width: 130px;
+    text-align: right;
+    padding-top: 5px;
+  }
+  .advisor-page-heading {
+    padding: 24px 20px 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .advisor-page-heading::before {
+    left: 7px;
+    top: 28px;
+    height: 27px;
+    width: 4px;
+  }
+  .advisor-page-titles h1 {
+    font-size: 28px;
+    line-height: 38px;
+  }
+  .advisor-page-titles p {
+    font-size: 13px;
+    max-width: 420px;
+  }
+  .advisor-campus {
+    left: auto;
+    right: -70px;
+    opacity: 0.16;
+  }
+  .advisor-heading-actions {
+    padding-top: 0;
+  }
+  .advisor-page-content {
+    padding: 12px 20px 28px;
+  }
+  .advisor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .advisor-stats {
+    gap: 10px;
+  }
+  .advisor-stat {
+    padding: 12px;
+  }
+  .advisor-stat-number {
+    font-size: 23px;
+  }
+  .advisor-stat .advisor-caption {
+    font-size: 11px;
+  }
+  .advisor-climb {
+    display: none;
+  }
+  .advisor-semester-toggle strong {
+    font-size: 17px;
+  }
+  .advisor-credit-badge {
+    font-size: 11px;
+  }
+  .advisor-course-tools {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .advisor-login {
+    padding: 40px 24px;
+    gap: 28px;
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+  .advisor-login-visual {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .advisor-field-grid {
+    grid-template-columns: 1fr;
+  }
+  .advisor-stats {
+    grid-template-columns: 1fr;
+  }
+  .advisor-semester-toggle > .advisor-row {
+    gap: 4px;
+  }
+  .advisor-page-content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .advisor-nav-link {
+    padding: 6px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .advisor-root * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -18,7 +18,8 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
   const body = await readBody(request);
   if (!body) return invalid("JSON 객체를 보내 주세요.");
 
-  const type = body.type as TodoType;
+  const batch = body.courseIds !== undefined;
+  const type = (batch && body.type === undefined ? "course" : body.type) as TodoType;
   const term = body.term;
   const refId = typeof body.refId === "string" ? body.refId.trim() : "";
   const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -33,17 +34,25 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
     return invalid("분반은 교과목에만 10자 이하로 지정할 수 있습니다.");
   }
   if (type === "custom" && !title) return invalid("직접 입력 항목에는 제목이 필요합니다.");
-  if (type !== "custom" && !refId) return invalid("refId 가 필요합니다.");
-  if (type === "course" && !COURSE_ID_PATTERN.test(refId)) return invalid("존재하지 않는 과목입니다.");
+  if (batch && (type !== "course" || body.refId !== undefined || section !== null)) {
+    return invalid("courseIds는 교과목 일괄 담기에만 사용하며 refId와 분반은 생략해 주세요.");
+  }
+  if (!batch && type !== "custom" && !refId) return invalid("refId 가 필요합니다.");
+  const ids = batch ? body.courseIds : [refId];
+  if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+      (type === "course" && !ids.every((value) => typeof value === "string" && COURSE_ID_PATTERN.test(value)))) {
+    return invalid("유효한 과목 코드를 1~100개 입력해 주세요.");
+  }
+  if (new Set(ids).size !== ids.length) return jsonError(409, "conflict", "중복된 과목 코드가 있습니다.");
 
   const db = auth.supabase;
 
   let credits = 0;
   if (type === "course") {
-    const { data: course, error } = await db.from("courses").select("credits").eq("id", refId).maybeSingle();
+    const { data: courses, error } = await db.from("courses").select("credits").in("id", ids);
     if (error) return jsonError(500, "internal", "과목 정보를 확인하지 못했습니다.");
-    if (!course) return invalid("존재하지 않는 과목입니다.");
-    credits = Number(course.credits);
+    if (courses.length !== ids.length) return invalid("존재하지 않는 과목입니다.");
+    credits = courses.reduce((sum, course) => sum + Number(course.credits), 0);
   }
   const check = await checkCreditLimit(db, roadmapId, term, credits);
   if (check.kind === "error") return jsonError(500, "internal", "로드맵을 확인하지 못했습니다.");
@@ -54,7 +63,7 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
   }
 
   // 학기 안 마지막 순서 다음에 배치
-  const { data: last } = await db
+  const { data: last, error: positionError } = await db
     .from("todos")
     .select("position")
     .eq("roadmap_id", roadmapId)
@@ -62,22 +71,23 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
     .order("position", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (positionError) return jsonError(500, "internal", "항목 순서를 확인하지 못했습니다.");
 
   const { data, error } = await db
     .from("todos")
-    .insert({
+    .insert(ids.map((itemId, index) => ({
       roadmap_id: roadmapId,
       term,
       type,
-      course_id: type === "course" ? refId : null,
+      course_id: type === "course" ? itemId : null,
       activity_id: type === "extracurricular" ? refId : null,
       section: type === "course" ? section : null,
       title: title || null,
       memo,
-      position: (last?.position ?? -1) + 1,
-    })
+      position: (last?.position ?? -1) + 1 + index,
+    })))
     .select(todoFields)
-    .single();
+    .order("position");
 
   if (error) {
     if (error.code === "23505") return jsonError(409, "conflict", "이미 이 학기에 담은 과목입니다.");
@@ -87,5 +97,6 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
     console.error("[todos] insert failed:", error.code);
     return jsonError(500, "internal", "항목을 담지 못했습니다.");
   }
-  return Response.json(toTodo(data), { status: 201 });
+  const items = data.map(toTodo);
+  return Response.json(batch ? { items } : items[0], { status: 201 });
 }

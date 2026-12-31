@@ -1,0 +1,355 @@
+/* Figma V2 onboarding: 1200 × 970 canvas, 485px artwork, 515px content. */
+.advisor-root.entry-root {
+  padding: 0;
+  background: #f5f9ff;
+  min-height: 100vh;
+}
+.entry-header {
+  background: white;
+}
+.entry-header-inner {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 76px;
+  padding: 16px 46px 16px 48px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.entry-header-left {
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  min-width: 0;
+}
+.entry-brand {
+  font-size: 26px;
+  line-height: 40px;
+  color: #1054d4;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.entry-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #496584;
+  font-weight: 700;
+  font-size: 15px;
+  margin: 0;
+}
+.entry-status-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 144px;
+  min-height: 38px;
+  background: #e5f0ff;
+  color: #1054d4;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.entry-status-link:hover {
+  background: #d5e6ff;
+}
+.entry-main {
+  width: 100%;
+  max-width: 1200px;
+  min-height: max(894px, calc(100vh - 76px));
+  margin: auto;
+  padding: 44px 84px 100px 50px;
+  display: grid;
+  grid-template-columns: minmax(0, 485fr) minmax(0, 515fr);
+  gap: 66px;
+  align-items: start;
+}
+.entry-art {
+  margin: 0;
+  border-radius: 26px;
+  background: #cfeaff;
+  overflow: hidden;
+  min-width: 0;
+}
+.entry-art-image {
+  width: 100%;
+  aspect-ratio: 485 / 602;
+  background: url("/images/figma/onboarding-campus.png") no-repeat;
+  background-size: 271% 136.43%;
+  background-position: 99.842% 36.316%;
+}
+.entry-art figcaption {
+  min-height: 118px;
+  padding: 24px 30px 30px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 40px;
+  color: #092858;
+}
+.entry-art-courses {
+  aspect-ratio: 485 / 720;
+}
+.entry-art-courses .entry-art-image {
+  aspect-ratio: 485 / 246;
+  background-image: url("/images/figma/onboarding-courses.png");
+  background-size: 267.38% 328.95%;
+  background-position: 99.839% 12.356%;
+}
+.entry-art-courses figcaption {
+  padding-top: 58px;
+  line-height: 1.2;
+}
+.entry-art-courses figcaption p {
+  margin: 88px 0 0;
+  font-size: 17px;
+  line-height: 28px;
+}
+.entry-art-courses figcaption p:last-child {
+  margin-top: 22px;
+  color: #1054d4;
+}
+.entry-content {
+  padding-top: 54px;
+  min-width: 0;
+}
+.entry-eyebrow {
+  margin: 0;
+  font-size: 18px;
+  line-height: 29px;
+  font-weight: 700;
+  color: #1054d4;
+}
+.entry-heading-marker {
+  display: block;
+  width: 48px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffca22;
+  margin: 16px 0 24px;
+}
+.entry-content h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 50px;
+  letter-spacing: -0.6px;
+}
+.entry-content-home h1 {
+  font-size: 53px;
+  line-height: 1.35;
+  letter-spacing: -1px;
+}
+.entry-description {
+  margin-top: 12px;
+  font-size: 18px;
+  line-height: 25px;
+  color: #456081;
+  white-space: pre-line;
+}
+.entry-content-home .entry-description {
+  margin-top: 12px;
+}
+.entry-actions {
+  margin-top: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.entry-actions .advisor-button {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  padding: 14px 18px;
+}
+.entry-actions .advisor-button-secondary {
+  background: #e5f0ff;
+  color: #1054d4;
+  border-color: transparent;
+}
+.entry-actions .advisor-button-secondary:hover {
+  background: #d5e6ff;
+}
+.entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.entry-input {
+  height: 54px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 13px 17px;
+  font-size: 16px;
+  line-height: 26px;
+}
+.entry-input::placeholder {
+  color: #496584;
+  opacity: 1;
+}
+.entry-password {
+  position: relative;
+}
+.entry-password input {
+  padding-right: 62px;
+}
+.entry-password button {
+  position: absolute;
+  top: 0;
+  right: 7px;
+  height: 54px;
+  background: transparent;
+  border: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  color: #496584;
+}
+.entry-preview-link {
+  display: inline-block;
+  color: #496584;
+  font-size: 13px;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+  margin-top: 10px;
+  align-self: flex-start;
+}
+.entry-preview-note {
+  font-size: 12px;
+  line-height: 20px;
+  color: #617b98;
+  margin: 0;
+}
+.entry-content-compact {
+  padding-top: 0;
+}
+.entry-content-compact .entry-heading-marker {
+  margin-bottom: 24px;
+}
+.entry-content-compact .entry-actions {
+  margin-top: 38px;
+}
+.entry-error-note {
+  color: #a42e35;
+}
+@media (max-width: 1199px) and (min-width: 801px) {
+  .entry-main {
+    gap: 40px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  .entry-header-left {
+    gap: 36px;
+  }
+  .entry-content-home h1 {
+    font-size: clamp(36px, 4.4vw, 53px);
+  }
+  .entry-art figcaption {
+    font-size: 22px;
+    padding-left: 24px;
+  }
+}
+@media (max-width: 800px) {
+  .entry-header-inner {
+    min-height: 72px;
+    padding: 12px 22px;
+    gap: 12px;
+  }
+  .entry-header-left {
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .entry-brand {
+    font-size: 22px;
+    line-height: 32px;
+  }
+  .entry-breadcrumb {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .entry-status-link {
+    width: 105px;
+    font-size: 12px;
+  }
+  .entry-main {
+    min-height: calc(100vh - 72px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 24px 48px;
+    max-width: 560px;
+  }
+  .entry-art {
+    width: 100%;
+    border-radius: 20px;
+  }
+  .entry-art-image {
+    aspect-ratio: 485 / 320;
+    background-size: 271% 256.66%;
+    background-position: 99.842% 28%;
+  }
+  .entry-art figcaption {
+    min-height: auto;
+    font-size: 21px;
+    line-height: 30px;
+    padding: 18px 24px;
+  }
+  .entry-content {
+    padding-top: 0;
+  }
+  .entry-eyebrow {
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .entry-heading-marker {
+    margin-top: 10px;
+    margin-bottom: 18px;
+    width: 40px;
+    height: 5px;
+  }
+  .entry-content h1 {
+    font-size: 29px;
+    line-height: 1.45;
+  }
+  .entry-content-home h1 {
+    font-size: 38px;
+    line-height: 1.35;
+  }
+  .entry-description {
+    font-size: 15px;
+    line-height: 24px;
+    margin-top: 12px;
+  }
+  .entry-actions {
+    margin-top: 28px;
+  }
+  .entry-art-courses {
+    aspect-ratio: auto;
+  }
+  .entry-art-courses .entry-art-image {
+    aspect-ratio: 485 / 246;
+    background-size: 267.38% 328.95%;
+    background-position: 99.839% 12.356%;
+  }
+  .entry-art-courses figcaption {
+    padding-top: 20px;
+  }
+  .entry-art-courses figcaption p {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .entry-art-courses figcaption p:last-child {
+    margin-top: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-root * {
+    transition: none !important;
+  }
+}

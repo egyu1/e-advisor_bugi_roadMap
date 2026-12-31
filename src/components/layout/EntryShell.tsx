@@ -1,0 +1,76 @@
+import type { ReactNode } from "react";
+import { Spinner } from "@/components/ui";
+import { StartHeader } from "./StartHeader";
+
+/** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */
+export function EntryShell({
+  section,
+  title,
+  description,
+  children,
+  home = false,
+  compact = false,
+  illustration = "campus",
+}: {
+  section: string;
+  title: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+  home?: boolean;
+  compact?: boolean;
+  illustration?: "campus" | "courses";
+}) {
+  const mainId = `entry-main-${section.replace(/\s+/g, "-")}`;
+  return (
+    <div className="advisor-root entry-root">
+      <a className="advisor-skip" href={`#${mainId}`}>
+        본문으로 이동
+      </a>
+      <StartHeader variant="entry" locationLabel={section} />
+      <main id={mainId} className="entry-main">
+        <figure
+          className={`entry-art entry-art-${illustration}`}
+          aria-label={
+            illustration === "campus"
+              ? "캠퍼스에서 지도를 든 상상부기"
+              : "강의계획서와 책을 살펴보는 상상부기"
+          }
+        >
+          <div className="entry-art-image" aria-hidden="true" />
+          {illustration === "campus" ? (
+            <figcaption>한 걸음씩, 부기와 함께</figcaption>
+          ) : (
+            <figcaption>
+              <strong>
+                강의계획서에서 찾는
+                <br />
+                나만의 수강 계획
+              </strong>
+              <p>컴퓨터공학부　/　백엔드 개발자</p>
+              <p>2027년 2학기</p>
+            </figcaption>
+          )}
+        </figure>
+        <section
+          className={`entry-content${home ? " entry-content-home" : ""}${compact ? " entry-content-compact" : ""}`}
+        >
+          <p className="entry-eyebrow">{section}</p>
+          <span className="entry-heading-marker" aria-hidden="true" />
+          <h1>{title}</h1>
+          <div className="entry-description">{description}</div>
+          <div className="entry-actions">{children}</div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export function EntryLoading() {
+  return (
+    <div className="advisor-root entry-root">
+      <div className="p-8">
+        <Spinner label="화면을 불러오는 중입니다…" />
+      </div>
+    </div>
+  );
+}
