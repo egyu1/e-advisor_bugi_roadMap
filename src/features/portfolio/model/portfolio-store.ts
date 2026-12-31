@@ -1,8 +1,10 @@
 "use client";
 
+// 포트폴리오 초안: 편집·미리보기 화면이 함께 쓰는 메모리 상태 + 서버(/api/portfolios) 저장.
+// 서버 items 에는 kind 를 붙여 저장한다: project(직접 추가), course(이수 완료 교과), plan(학업 계획 요약).
 import { useSyncExternalStore } from "react";
 import type { PortfolioPreviewMode } from "@/types/domain";
-import { COURSES } from "@/features/roadmap/model/prototype-data";
+import { api } from "@/lib/client/api";
 
 export interface PortfolioProject {
   id: string;
@@ -12,7 +14,7 @@ export interface PortfolioProject {
   selected: boolean;
 }
 export interface PortfolioDraft {
-  version: 1;
+  id: string | null;
   title: string;
   introduction: string;
   mode: PortfolioPreviewMode;
@@ -20,100 +22,135 @@ export interface PortfolioDraft {
   selectedCourseIds: string[];
   projects: PortfolioProject[];
 }
-const INITIAL_DRAFT: PortfolioDraft = {
-  version: 1,
-  title: "백엔드 개발 포트폴리오",
-  introduction: "자료구조와 객체지향을 학습하고 API를 구현했습니다.",
+type ServerItem = {
+  kind?: "project" | "course" | "plan";
+  id?: string;
+  courseId?: string;
+  title: string;
+  description?: string;
+  link?: string;
+  selected?: boolean;
+};
+type ServerPortfolio = {
+  id: string;
+  title: string;
+  intro: string | null;
+  purpose: PortfolioPreviewMode;
+  items: ServerItem[];
+  roadmapId: string | null;
+};
+
+const EMPTY: PortfolioDraft = {
+  id: null,
+  title: "나의 포트폴리오",
+  introduction: "",
   mode: "counseling",
   includePlan: true,
-  selectedCourseIds: ["data-structures", "oop"],
-  projects: [
-    {
-      id: "course-api",
-      title: "학과 과제 관리 API · 개인 프로젝트",
-      description: "과제 등록과 목록 조회 API를 구현했습니다.",
-      link: "",
-      selected: true,
-    },
-  ],
+  selectedCourseIds: [],
+  projects: [],
 };
-const KEY = "bugi-portfolio-prototype-v1";
-const listeners = new Set<() => void>();
-let snapshot = INITIAL_DRAFT;
-let initialized = false;
 
-function isDraft(value: unknown): value is PortfolioDraft {
-  if (!value || typeof value !== "object") return false;
-  const draft = value as PortfolioDraft;
-  return (
-    draft.version === 1 &&
-    typeof draft.title === "string" &&
-    typeof draft.introduction === "string" &&
-    ["counseling", "career"].includes(draft.mode) &&
-    typeof draft.includePlan === "boolean" &&
-    Array.isArray(draft.selectedCourseIds) &&
-    draft.selectedCourseIds.every((id) =>
-      COURSES.some((course) => course.id === id),
-    ) &&
-    Array.isArray(draft.projects) &&
-    draft.projects.length <= 20 &&
-    new Set(draft.projects.map((project) => project?.id)).size ===
-      draft.projects.length &&
-    draft.projects.every(
-      (project) =>
-        project &&
-        typeof project.id === "string" &&
-        typeof project.title === "string" &&
-        typeof project.description === "string" &&
-        typeof project.link === "string" &&
-        typeof project.selected === "boolean",
-    )
-  );
-}
-function readSavedDraft() {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return isDraft(value) ? value : INITIAL_DRAFT;
-  } catch {
-    return INITIAL_DRAFT;
-  }
-}
-function getSnapshot() {
-  if (!initialized && typeof window !== "undefined") {
-    snapshot = readSavedDraft();
-    initialized = true;
-  }
-  return snapshot;
-}
-function onStorage(event: StorageEvent) {
-  if (event.key !== KEY && event.key !== null) return;
-  snapshot = readSavedDraft();
-  listeners.forEach((listener) => listener());
+type State = { status: "idle" | "loading" | "ready" | "error"; draft: PortfolioDraft; error?: string };
+let state: State = { status: "idle", draft: EMPTY };
+const listeners = new Set<() => void>();
+function set(next: State) {
+  state = next;
+  listeners.forEach((l) => l());
 }
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  if (listeners.size === 1) window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    if (!listeners.size) window.removeEventListener("storage", onStorage);
+  return () => listeners.delete(listener);
+}
+const SERVER_STATE: State = { status: "idle", draft: EMPTY };
+
+function fromServer(p: ServerPortfolio): PortfolioDraft {
+  const items = Array.isArray(p.items) ? p.items : [];
+  return {
+    id: p.id,
+    title: p.title,
+    introduction: p.intro ?? "",
+    mode: p.purpose,
+    includePlan: items.find((i) => i.kind === "plan")?.selected ?? true,
+    selectedCourseIds: items.filter((i) => i.kind === "course" && i.courseId && i.selected !== false).map((i) => i.courseId!),
+    projects: items
+      .filter((i) => !i.kind || i.kind === "project")
+      .map((i, index) => ({
+        id: i.id ?? `project-${index}`,
+        title: i.title,
+        description: i.description ?? "",
+        link: i.link ?? "",
+        selected: i.selected !== false,
+      })),
   };
 }
+
+/** 첫 사용 때 서버에서 내 포트폴리오(첫 번째)를 불러온다. */
+export function loadPortfolio(force = false) {
+  if (!force && (state.status === "loading" || state.status === "ready")) return;
+  set({ ...state, status: "loading", error: undefined });
+  api<{ items: ServerPortfolio[] }>("/api/portfolios").then(
+    (data) => set({ status: "ready", draft: data.items[0] ? fromServer(data.items[0]) : EMPTY }),
+    (e: { status?: number; message?: string }) =>
+      set({
+        ...state,
+        status: "error",
+        error: e?.status === 401 ? "로그인이 필요합니다." : (e?.message ?? "포트폴리오를 불러오지 못했습니다."),
+      }),
+  );
+}
+
+export function usePortfolioState() {
+  return useSyncExternalStore(subscribe, () => state, () => SERVER_STATE);
+}
 export function usePortfolio() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => INITIAL_DRAFT);
+  return usePortfolioState().draft;
 }
-export function updatePortfolio(
-  update: (current: PortfolioDraft) => PortfolioDraft,
-) {
-  snapshot = update(getSnapshot());
-  listeners.forEach((listener) => listener());
+export function updatePortfolio(update: (current: PortfolioDraft) => PortfolioDraft) {
+  set({ ...state, draft: update(state.draft) });
 }
-export function savePortfolio() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(getSnapshot()));
-    return true;
-  } catch {
-    return false;
-  }
+
+/** 서버에 저장한다. courses: 이수 완료 교과(이름·학점), plan: 학업 계획 요약 문장. */
+export async function savePortfolio(context: {
+  roadmapId: string | null;
+  courses: { courseId: string; name: string; credits: number }[];
+  planSummary: string;
+}) {
+  const draft = state.draft;
+  const items: ServerItem[] = [
+    {
+      kind: "plan",
+      title: "진로 목표와 학업 계획",
+      description: context.planSummary,
+      selected: draft.includePlan,
+    },
+    ...context.courses.map((c) => ({
+      kind: "course" as const,
+      courseId: c.courseId,
+      title: c.name,
+      description: `이수 완료 교과 · ${c.credits}학점`,
+      selected: draft.selectedCourseIds.includes(c.courseId),
+    })),
+    ...draft.projects.map((p) => ({
+      kind: "project" as const,
+      id: p.id,
+      title: p.title,
+      description: p.description || undefined,
+      link: p.link.trim() || undefined,
+      selected: p.selected,
+    })),
+  ];
+  const body = {
+    title: draft.title.trim(),
+    intro: draft.introduction || null,
+    purpose: draft.mode,
+    items,
+    roadmapId: context.roadmapId,
+  };
+  const saved = draft.id
+    ? await api<ServerPortfolio>(`/api/portfolios/${draft.id}`, { method: "PATCH", body })
+    : await api<ServerPortfolio>("/api/portfolios", { method: "POST", body });
+  set({ status: "ready", draft: { ...fromServer(saved), mode: draft.mode } });
+  return saved.id;
 }
 
 export function safeProjectUrl(raw: string): string | null {

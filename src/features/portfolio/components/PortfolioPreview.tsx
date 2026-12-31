@@ -3,8 +3,7 @@
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import { Button, ButtonLink, Card, Field } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
-import { courseById, termLabel } from "@/features/roadmap/model/prototype-data";
+import { usePortfolioContext } from "../model/context";
 import type { PortfolioPreviewMode } from "@/types/domain";
 import {
   safeProjectUrl,
@@ -13,36 +12,17 @@ import {
 } from "../model/portfolio-store";
 
 export function PortfolioPreview() {
-  const roadmap = usePrototype();
+  const { roadmap, jobName, completed: allCompleted, nextPlan } = usePortfolioContext();
   const draft = usePortfolio();
   const career = draft.mode === "career";
-  const completed = roadmap.semesters
-    .flatMap((s) => s.courses)
-    .filter(
-      (course) =>
-        course.status === "completed" &&
-        draft.selectedCourseIds.includes(course.courseId),
-    );
+  const completed = allCompleted.filter((course) => draft.selectedCourseIds.includes(course.courseId));
   const projects = draft.projects.filter((project) => project.selected);
-  const next = roadmap.semesters.find(
-    (semester) =>
-      semester.id > roadmap.settings.startTerm && semester.courses.length,
-  );
-  const nextCourses =
-    next?.courses
-      .map((course) => courseById(course.courseId))
-      .filter((course) => !course.count)
-      .slice(0, 2) ?? [];
   const sections = {
     plan: draft.includePlan ? (
       <section className="portfolio-document-section" key="plan">
         <h3>진로 목표와 학업 계획</h3>
-        <p className="advisor-caption">대표 로드맵 · {roadmap.title}</p>
-        <p className="advisor-body">
-          {nextCourses.length
-            ? `${termLabel(next!.id)} 계획 · ${nextCourses.map((course) => course.name).join(" · ")}`
-            : "다음 학기 계획을 로드맵에서 정리해 보세요."}
-        </p>
+        <p className="advisor-caption">대표 로드맵 · {roadmap?.title ?? "없음"}</p>
+        <p className="advisor-body">{nextPlan || "다음 학기 계획을 로드맵에서 정리해 보세요."}</p>
       </section>
     ) : null,
     courses: (
@@ -51,9 +31,7 @@ export function PortfolioPreview() {
         {completed.length ? (
           <>
             <p className="advisor-caption">
-              {completed
-                .map((course) => courseById(course.courseId).name)
-                .join(" · ")}
+              {completed.map((course) => course.name).join(" · ")}
             </p>
             {draft.introduction && (
               <p className="advisor-body">{draft.introduction}</p>
@@ -110,7 +88,7 @@ export function PortfolioPreview() {
         pose={career ? 16 : 3}
         activeHref={ROUTES.PORTFOLIO}
         actions={
-          <ButtonLink href={ROUTES.PORTFOLIO}>포트폴리오 편집</ButtonLink>
+          <ButtonLink href={ROUTES.PORTFOLIO_EXPORT}>포트폴리오 편집</ButtonLink>
         }
       >
         <div className="advisor-grid portfolio-preview-grid">
@@ -123,7 +101,7 @@ export function PortfolioPreview() {
             </p>
             <h2>{draft.title.trim() || "제목 없는 포트폴리오"}</h2>
             <p className="advisor-body">
-              {roadmap.settings.major} · {roadmap.settings.job}
+              {jobName}
             </p>
             {career
               ? [sections.projects, sections.courses, sections.plan]
@@ -147,11 +125,18 @@ export function PortfolioPreview() {
               </select>
             </Field>
             <div>
-              <Button onClick={() => window.print()}>PDF로 내보내기</Button>
+              <Button onClick={() => window.print()}>화면 그대로 PDF로 인쇄</Button>
             </div>
-            <p className="advisor-caption">
-              브라우저 인쇄 창에서 PDF로 저장할 수 있습니다.
-            </p>
+            {draft.id ? (
+              <p className="advisor-caption">
+                <a className="advisor-text-link" href={`/api/portfolios/${draft.id}/export?format=pdf`}>
+                  서버에서 만든 PDF 내려받기
+                </a>{" "}
+                · 마지막으로 저장한 내용 기준
+              </p>
+            ) : (
+              <p className="advisor-caption">편집 화면에서 저장하면 서버 PDF도 내려받을 수 있습니다.</p>
+            )}
             <hr className="advisor-divider" />
             <h3 className="advisor-strong">
               {career ? "상담용 미리보기" : "취업용 공유 페이지"}
@@ -175,7 +160,7 @@ export function PortfolioPreview() {
               </Button>
             </div>
             <p className="advisor-caption">
-              현재는 로컬 미리보기입니다. 온라인 공유 링크는 추후 연결됩니다.
+              온라인 공유 링크는 아직 없습니다.
             </p>
           </Card>
         </div>

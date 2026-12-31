@@ -98,3 +98,77 @@
     text-decoration: underline;
   }
 }
+
+/* 활동 관리(학기별 보기 · 유형 필터 · 상세 패널) */
+.activity-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  align-items: start;
+}
+.activity-board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.activity-column {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #d7e1f2;
+  border-radius: 14px;
+  background: #fff;
+  min-height: 260px;
+}
+.activity-column-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e3e9f4;
+}
+.activity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid #dfe6f1;
+  border-left: 4px solid #1254c9;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.activity-card.is-award { border-left-color: #d64545; background: #fff7f7; }
+.activity-card.is-certificate { border-left-color: #2f9e5b; background: #f3fbf6; }
+.activity-card.is-selected { outline: 2px solid #1254c9; }
+.activity-card-kind { font-size: 12px; font-weight: 700; color: #1254c9; }
+.activity-card.is-award .activity-card-kind { color: #d64545; }
+.activity-card.is-certificate .activity-card-kind { color: #2f9e5b; }
+.activity-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.activity-photos figure { margin: 0; }
+.activity-photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e8edf5;
+}
+.activity-photos figcaption { font-size: 12px; color: #5b6b85; }
+.activity-detail-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+}
+.activity-detail-row > span:first-child { color: #5b6b85; }
+@media (max-width: 960px) {
+  .activity-layout { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,31 +1,37 @@
 "use client";
 
-import { ButtonLink, Card, Checkbox, ProgressBar } from "@/components/ui";
-import { usePrototype } from "../model/prototype-store";
-import { mockProgress } from "../model/graduation";
 import { useState } from "react";
-import { MajorProgress } from "./MajorProgress";
+import { ButtonLink, Card, Checkbox, ProgressBar } from "@/components/ui";
+import { ApiGate } from "@/components/layout/ApiState";
 import { ROUTES } from "@/constants/routes";
+import { useApi } from "@/lib/client/api";
+import { useMe, type Progress } from "@/lib/client/data";
+import { MajorProgress } from "./MajorProgress";
 
-export function GraduationSummary() {
-  const state = usePrototype();
-  const progress = mockProgress(state);
-  const [needed, setNeeded] = useState(true);
+export function GraduationSummary({ roadmapId }: { roadmapId: string }) {
+  const progress = useApi<Progress>(`/api/roadmaps/${roadmapId}/progress`);
+  const me = useMe();
   const [offered, setOffered] = useState(true);
-  // Filters are carried in the search URL so the receiving screen applies them.
-  const search = `${ROUTES.ROADMAP_COURSES}?needed=${needed ? "1" : "0"}&offered=${offered ? "1" : "0"}`;
+  const search = `${ROUTES.ROADMAP_COURSES}?offered=${offered ? "1" : "0"}`;
+  const data = progress.data;
   return (
     <Card title="졸업요건" className="advisor-card-blue">
       <p className="advisor-caption">
-        {state.settings.admissionYear}학번 · 완료 학점 기준
+        {me.data?.profile ? `${me.data.profile.admissionYear}학번 · ` : ""}이수 완료로 표시한 과목 기준
       </p>
-      <ProgressBar label="총 학점" value={progress.totalCredits} max={progress.requiredCredits ?? 0} />
-      <MajorProgress progress={progress} />
+      <ApiGate loading={progress.loading && !data} error={progress.error} onRetry={progress.reload}>
+        {data && (
+          <>
+            <ProgressBar label="총 학점" value={Number(data.totalCredits)} max={Number(data.requiredCredits ?? 0)} />
+            {data.requiredCredits === null && (
+              <p className="advisor-caption">인정 학점 {data.totalCredits}학점 · 졸업 기준 학점 미등록</p>
+            )}
+            <MajorProgress progress={data} />
+          </>
+        )}
+      </ApiGate>
       <hr className="advisor-divider" />
       <h3 className="advisor-strong">과목 검색 필터</h3>
-      <Checkbox checked={needed} onChange={setNeeded}>
-        부족한 이수구분 우선
-      </Checkbox>
       <Checkbox checked={offered} onChange={setOffered}>
         선택 학기 개설 과목만
       </Checkbox>

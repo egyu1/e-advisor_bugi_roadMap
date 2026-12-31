@@ -12,8 +12,10 @@ import {
   Notice,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
-import { courseById } from "@/features/roadmap/model/prototype-data";
+import { BugiLoading } from "@/components/loading/BugiLoading";
+import { ApiErrorNotice } from "@/components/layout/ApiState";
+import { toApiError } from "@/lib/client/api";
+import { usePortfolioContext } from "../model/context";
 import {
   portfolioError,
   safeProjectUrl,
@@ -24,11 +26,9 @@ import {
 
 export function PortfolioEditor() {
   const router = useRouter();
-  const roadmap = usePrototype();
+  const { current, portfolio, roadmap, completed, planSummary } = usePortfolioContext();
   const draft = usePortfolio();
-  const completed = roadmap.semesters
-    .flatMap((s) => s.courses)
-    .filter((course) => course.status === "completed");
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -44,18 +44,23 @@ export function PortfolioEditor() {
     if (career) updatePortfolio((current) => ({ ...current, mode: "career" }));
     router.push(ROUTES.PORTFOLIO_PREVIEW);
   }
-  function save() {
+  async function save() {
     const invalid = portfolioError(draft);
     if (invalid) {
       setError(invalid);
       return;
     }
-    if (!savePortfolio()) {
-      setError("초안을 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.");
-      return;
+    setSaving(true);
+    try {
+      await savePortfolio({ roadmapId: roadmap?.id ?? null, courses: completed, planSummary });
+      setError("");
+      setMessage("포트폴리오를 서버에 저장했습니다.");
+    } catch (e) {
+      setMessage("");
+      setError(toApiError(e).message);
+    } finally {
+      setSaving(false);
     }
-    setError("");
-    setMessage("포트폴리오 초안을 이 브라우저에 저장했습니다.");
   }
   function addProject(event: FormEvent) {
     event.preventDefault();
@@ -68,7 +73,7 @@ export function PortfolioEditor() {
     }
     if (draft.projects.length >= 20) {
       setError(
-        "미리보기에서는 프로젝트·활동을 최대 20개까지 추가할 수 있습니다.",
+        "프로젝트·활동은 최대 20개까지 추가할 수 있습니다.",
       );
       return;
     }
@@ -100,10 +105,15 @@ export function PortfolioEditor() {
       activeHref={ROUTES.PORTFOLIO}
       actions={<Button onClick={() => preview()}>미리보기</Button>}
     >
+      {current.error && <ApiErrorNotice error={current.error} onRetry={current.reload} />}
+      {portfolio.status === "error" && <Notice error>{portfolio.error}</Notice>}
       {error ? (
         <Notice error>{error}</Notice>
       ) : (
         message && <Notice>{message}</Notice>
+      )}
+      {(portfolio.status === "loading" || portfolio.status === "idle") && (
+        <BugiLoading variant="connect" title="포트폴리오를 불러오고 있어요" layout="inline" />
       )}
       <div className="advisor-grid portfolio-editor-grid">
         <Card title="포트폴리오 기본 정보">
@@ -125,7 +135,7 @@ export function PortfolioEditor() {
             <input
               id="portfolio-roadmap"
               className="advisor-input"
-              value={roadmap.title}
+              value={roadmap?.title ?? "로드맵이 아직 없습니다"}
               readOnly
             />
           </Field>
@@ -175,8 +185,8 @@ export function PortfolioEditor() {
             우선 표시합니다.
           </p>
           <div>
-            <Button variant="secondary" onClick={save}>
-              초안 저장
+            <Button variant="secondary" onClick={save} disabled={saving || portfolio.status !== "ready"}>
+              {saving ? "저장 중…" : "저장"}
             </Button>
           </div>
         </Card>
@@ -211,7 +221,7 @@ export function PortfolioEditor() {
               }
             >
               <span className="advisor-success-text">
-                {courseById(entry.courseId).name} · 이수 완료
+                {entry.name} · 이수 완료
               </span>
             </Checkbox>
           ))}

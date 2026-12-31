@@ -1,7 +1,7 @@
 "use client";
 
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
-import { studentSummary as formatSummary } from "@/features/roadmap/model/prototype-data";
+import { useMe } from "@/lib/client/data";
+import { majors } from "@/features/roadmap/model/mock-data";
 import Link from "next/link";
 import { MAIN_NAV_ITEMS, ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/cn";
@@ -23,8 +23,19 @@ export function AppHeader({
   studentSummary,
   variant = "default",
 }: AppHeaderProps) {
-  const { settings } = usePrototype();
-  const summary = studentSummary ?? formatSummary(settings);
+  const me = useMe();
+  const profile = me.data?.profile;
+  const summary =
+    studentSummary ??
+    (profile
+      ? [majors.find((m) => m.id === profile.majorId)?.label ?? profile.majorId, profile.currentGrade && `${profile.currentGrade}학년`]
+          .filter(Boolean)
+          .join(" · ")
+      : me.error?.status === 401
+        ? "로그인"
+        : me.data
+          ? "내 정보 입력"
+          : "");
   if (variant === "advisor") {
     return (
       <header className="advisor-app-header">

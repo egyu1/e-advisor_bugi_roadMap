@@ -27,6 +27,7 @@ export const ROUTES = {
 
   // 포트폴리오
   PORTFOLIO: "/portfolio",
+  PORTFOLIO_EXPORT: "/portfolio/export",
   PORTFOLIO_PREVIEW: "/portfolio/preview",
 
   // 상태 미리보기 (테스트/검증용)

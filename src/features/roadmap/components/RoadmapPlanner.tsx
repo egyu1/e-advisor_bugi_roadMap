@@ -3,287 +3,261 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import {
-  Accordion,
-  Button,
-  ButtonLink,
-  ConfirmDialog,
-  EmptyState,
-  Notice,
-} from "@/components/ui";
+import { ApiErrorNotice, ApiGate } from "@/components/layout/ApiState";
+import { Accordion, Button, ButtonLink, ConfirmDialog, EmptyState, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
+import { api, toApiError, type ApiError } from "@/lib/client/api";
 import {
-  usePrototype,
-  updatePrototype,
-  savePrototype,
-} from "../model/prototype-store";
-import {
-  courseById,
-  semesterCredits,
-  termLabel,
+  credits,
   nextTerm,
-} from "../model/prototype-data";
+  termCredits,
+  termLabel,
+  todoName,
+  useCurrentRoadmap,
+  useJobs,
+  STATUS_LABELS,
+  type RoadmapDetail,
+  type Todo,
+} from "@/lib/client/data";
 import { creditLimits } from "../model/mock-data";
 import { GraduationSummary } from "./GraduationSummary";
 import { RoadmapTabs } from "./RoadmapTabs";
 
 export function RoadmapPlanner() {
-  const state = usePrototype();
-  const params = useSearchParams();
-  const [expanded, setExpanded] = useState<string[] | null>(null);
-  const openTerms =
-    expanded ?? (params.get("term") ? [params.get("term")!] : []);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  function toggle(id: string) {
-    setExpanded(
-      openTerms.includes(id)
-        ? openTerms.filter((term) => term !== id)
-        : [...openTerms, id],
-    );
-  }
-  const [confirmAdd, setConfirmAdd] = useState(false);
-  const nextSemester = state.semesters.length
-    ? nextTerm(state.semesters[state.semesters.length - 1].id)
-    : state.settings.startTerm;
-
-  function addSemester() {
-    setConfirmAdd(false);
-    if (state.semesters.length >= 16) {
-      setError("미리보기에서는 최대 16학기까지 추가할 수 있습니다.");
-      return;
-    }
-    const id = nextSemester;
-    updatePrototype((current) => ({
-      ...current,
-      semesters: [
-        ...current.semesters,
-        {
-          id,
-          creditLimit: current.settings.creditLimit,
-          courses: [],
-          memo: "",
-        },
-      ],
-    }));
-    setExpanded([...openTerms, id]);
-    setError("");
-    setMessage(`${termLabel(id)}를 추가했습니다.`);
-  }
-  function moveCourse(fromId: string, courseId: string, toId: string) {
-    const source = state.semesters.find((s) => s.id === fromId);
-    const destination = state.semesters.find((s) => s.id === toId);
-    const item = source?.courses.find((c) => c.courseId === courseId);
-    if (!destination || !item || fromId === toId) return;
-    const course = courseById(courseId);
-    if (
-      semesterCredits(destination) + course.credits >
-      destination.creditLimit
-    ) {
-      setError(
-        `${termLabel(toId)}의 학점 상한은 ${destination.creditLimit}학점입니다. 이동 후 학점이 상한을 넘습니다.`,
-      );
-      return;
-    }
-    updatePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === fromId
-          ? { ...s, courses: s.courses.filter((c) => c.courseId !== courseId) }
-          : s.id === toId
-            ? { ...s, courses: [...s.courses, item] }
-            : s,
-      ),
-    }));
-    setError("");
-    setMessage(`${course.name}을 ${termLabel(toId)}로 이동했습니다.`);
-  }
-  function removeCourse(term: string, id: string) {
-    updatePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === term
-          ? { ...s, courses: s.courses.filter((c) => c.courseId !== id) }
-          : s,
-      ),
-    }));
-    setError("");
-    setMessage(`${courseById(id).name}을 계획에서 삭제했습니다.`);
-  }
-  function save() {
-    if (savePrototype()) {
-      setError("");
-      setMessage("로드맵을 이 브라우저에 저장했습니다.");
-    } else
-      setError(
-        "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.",
-      );
-  }
+  const current = useCurrentRoadmap();
+  const { jobs } = useJobs();
+  const roadmap = current.roadmap;
+  const job = jobs.find((j) => j.id === roadmap?.jobId);
   return (
     <AdvisorShell
       title="내 진로로드맵"
-      description={`${state.settings.job} · ${termLabel(state.settings.startTerm)}부터`}
-      season={openTerms.length ? "spring" : "autumn"}
-      pose={openTerms.length ? 2 : 3}
-      actions={
-        <>
-          <ButtonLink href={ROUTES.ROADMAP_SHARE}>공유 설정</ButtonLink>
-          <Button onClick={save}>저장</Button>
-        </>
+      description={
+        roadmap ? `${job?.name ?? roadmap.jobId} · ${termLabel(roadmap.terms[0]?.term ?? "")}부터` : "학기별 계획"
       }
+      actions={roadmap && <ButtonLink href={ROUTES.ROADMAP_SHARE}>공유 설정</ButtonLink>}
     >
+      <RoadmapTabs active="plan" />
+      <ApiGate
+        loading={current.loading && !roadmap}
+        error={current.error}
+        onRetry={current.reload}
+        title="학기별 계획을 불러오고 있어요"
+      >
+        {current.empty ? (
+          <EmptyState>
+            아직 만든 로드맵이 없어요.{" "}
+            <a className="advisor-text-link" href={ROUTES.CAREER_SETUP}>
+              진로와 학업 조건
+            </a>
+            에서 새 계획을 만들어 보세요.
+          </EmptyState>
+        ) : (
+          roadmap && <Planner roadmap={roadmap} reload={current.reload} />
+        )}
+      </ApiGate>
+    </AdvisorShell>
+  );
+}
+
+function Planner({ roadmap, reload }: { roadmap: RoadmapDetail; reload: () => void }) {
+  const params = useSearchParams();
+  const [expanded, setExpanded] = useState<string[] | null>(null);
+  const openTerms = expanded ?? (params.get("term") ? [params.get("term")!] : []);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<ApiError | string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [confirmAdd, setConfirmAdd] = useState(false);
+  const last = roadmap.terms[roadmap.terms.length - 1];
+  const nextSemester = last ? nextTerm(last.term) : "2027-1";
+  const defaultLimit = last?.creditLimit ?? 18;
+
+  function toggle(id: string) {
+    setExpanded(openTerms.includes(id) ? openTerms.filter((t) => t !== id) : [...openTerms, id]);
+  }
+  async function run(action: () => Promise<unknown>, done: string) {
+    setPending(true);
+    setError(null);
+    setMessage("");
+    try {
+      await action();
+      setMessage(done);
+      reload();
+    } catch (e) {
+      setError(toApiError(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  function addSemester() {
+    setConfirmAdd(false);
+    setExpanded([...openTerms, nextSemester]);
+    run(
+      () => api(`/api/roadmaps/${roadmap.id}`, { method: "PATCH", body: { term: nextSemester, creditLimit: defaultLimit } }),
+      `${termLabel(nextSemester)}를 추가했습니다.`,
+    );
+  }
+  function moveTodo(todo: Todo, to: string) {
+    if (to === todo.term) return;
+    run(
+      () => api(`/api/todos/${todo.id}`, { method: "PATCH", body: { term: to } }),
+      `${todoName(todo)}을 ${termLabel(to)}로 이동했습니다.`,
+    );
+  }
+  function removeTodo(todo: Todo) {
+    run(() => api(`/api/todos/${todo.id}`, { method: "DELETE" }), `${todoName(todo)}을 계획에서 삭제했습니다.`);
+  }
+  function changeLimit(term: string, limit: number) {
+    run(
+      () => api(`/api/roadmaps/${roadmap.id}`, { method: "PATCH", body: { term, creditLimit: limit } }),
+      `${termLabel(term)} 학점 상한을 ${limit}학점으로 바꿨습니다.`,
+    );
+  }
+
+  return (
+    <>
       <ConfirmDialog
         open={confirmAdd}
         title="다음 학기를 추가할까요?"
-        description={`${termLabel(nextSemester)} · 상한 ${state.settings.creditLimit}학점`}
+        description={`${termLabel(nextSemester)} · 상한 ${defaultLimit}학점`}
         confirmLabel="학기 추가"
         onConfirm={addSemester}
         onClose={() => setConfirmAdd(false)}
       />
-      <RoadmapTabs active="plan" />
-      {error ? (
+      {typeof error === "string" ? (
         <Notice error>{error}</Notice>
+      ) : error ? (
+        <ApiErrorNotice error={error} />
       ) : message ? (
         <Notice>{message}</Notice>
       ) : params.get("added") === "1" ? (
-        <Notice>선택한 과목을 학기 계획에 담았습니다.</Notice>
+        <Notice>선택한 항목을 학기 계획에 담았습니다.</Notice>
       ) : null}
       <div className="advisor-grid advisor-grid-roadmap">
         <div className="advisor-stack advisor-stack-tight">
           <div className="advisor-row advisor-between">
-            <h2 className="advisor-section-title">학기별 과목 배치</h2>
+            <h2 className="advisor-section-title">{roadmap.title}</h2>
             <div className="advisor-row">
-              <ButtonLink href={ROUTES.ROADMAP_COURSES}>
-                과목 검색·추천
-              </ButtonLink>
-              <Button variant="secondary" onClick={() => setConfirmAdd(true)}>
+              <ButtonLink href={ROUTES.ROADMAP_COURSES}>과목 검색·추천</ButtonLink>
+              <Button variant="secondary" onClick={() => setConfirmAdd(true)} disabled={pending}>
                 + 학기 추가
               </Button>
             </div>
           </div>
-          <p className="advisor-caption">
-            학기를 펼쳐 과목과 학점을 확인하세요.
-          </p>
-          {state.semesters.map((semester) => {
-            const open = openTerms.includes(semester.id);
-            const credits = semesterCredits(semester);
+          <p className="advisor-caption">학기를 펼쳐 과목과 학점을 확인하세요. 변경 사항은 바로 저장됩니다.</p>
+          {roadmap.terms.map((semester) => {
+            const open = openTerms.includes(semester.term);
+            const total = termCredits(semester);
+            const courses = semester.todos.filter((t) => t.type === "course");
+            const others = semester.todos.filter((t) => t.type !== "course");
             return (
               <Accordion
-                key={semester.id}
+                key={semester.term}
                 open={open}
-                onToggle={() => toggle(semester.id)}
+                onToggle={() => toggle(semester.term)}
                 summary={
                   <span className="advisor-row">
-                    <strong>{termLabel(semester.id)}</strong>
-                    <span
-                      className={`advisor-credit-badge ${credits >= semester.creditLimit ? "is-full" : ""}`}
-                    >
-                      {credits} / {semester.creditLimit}학점
-                      {credits >= semester.creditLimit ? " · 상한 도달" : ""}
+                    <strong>{termLabel(semester.term)}</strong>
+                    <span className={`advisor-credit-badge ${total >= semester.creditLimit ? "is-full" : ""}`}>
+                      {total} / {semester.creditLimit}학점
+                      {total >= semester.creditLimit ? " · 상한 도달" : ""}
                     </span>
                   </span>
                 }
               >
-                {semester.courses.length ? (
+                {semester.todos.length ? (
                   <table className="advisor-course-table">
                     <thead>
                       <tr>
-                        <th scope="col">과목명</th>
-                        <th scope="col">이수구분 · 학점 · 이동</th>
+                        <th scope="col">항목</th>
+                        <th scope="col">구분 · 학점 · 이동</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {semester.courses.map((item) => {
-                        const course = courseById(item.courseId);
-                        return (
-                          <tr key={item.courseId}>
-                            <td>{course.name}</td>
-                            <td>
-                              <div className="advisor-course-tools">
-                                <span>
-                                  {course.category} · {course.credits}학점
-                                </span>
-                                <select
-                                  aria-label={`${course.name} 이동할 학기`}
-                                  value={semester.id}
-                                  onChange={(e) =>
-                                    moveCourse(
-                                      semester.id,
-                                      item.courseId,
-                                      e.target.value,
-                                    )
-                                  }
-                                >
-                                  {state.semesters.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                      {s.id === semester.id
-                                        ? "이동"
-                                        : termLabel(s.id)}
-                                    </option>
-                                  ))}
-                                </select>
-                                <button
-                                  type="button"
-                                  className="advisor-remove"
-                                  aria-label={`${course.name} 삭제`}
-                                  onClick={() =>
-                                    removeCourse(semester.id, item.courseId)
-                                  }
-                                >
-                                  삭제
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {[...courses, ...others].map((todo) => (
+                        <tr key={todo.id}>
+                          <td>
+                            {todoName(todo)}
+                            {todo.status !== "planned" && (
+                              <span className="advisor-caption"> · {STATUS_LABELS[todo.status]}</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="advisor-course-tools">
+                              <span>
+                                {todo.type === "course"
+                                  ? `${todo.courseId} · ${credits(todo)}학점`
+                                  : todo.type === "extracurricular"
+                                    ? "비교과"
+                                    : "직접 입력"}
+                              </span>
+                              <select
+                                aria-label={`${todoName(todo)} 이동할 학기`}
+                                value={semester.term}
+                                disabled={pending}
+                                onChange={(e) => moveTodo(todo, e.target.value)}
+                              >
+                                {roadmap.terms.map((s) => (
+                                  <option key={s.term} value={s.term}>
+                                    {s.term === semester.term ? "이동" : termLabel(s.term)}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="advisor-remove"
+                                aria-label={`${todoName(todo)} 삭제`}
+                                disabled={pending}
+                                onClick={() => removeTodo(todo)}
+                              >
+                                삭제
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 ) : (
                   <div className="mt-3">
-                    <EmptyState>
-                      아직 담은 과목이 없어요. 과목을 검색해서 학기를 채워
-                      보세요.
-                    </EmptyState>
+                    <EmptyState>아직 담은 과목이 없어요. 과목을 검색해서 학기를 채워 보세요.</EmptyState>
                   </div>
                 )}
                 <div className="advisor-row advisor-between mt-3">
-                  <ButtonLink
-                    className="advisor-button-small"
-                    href={`${ROUTES.ROADMAP_COURSES}?term=${semester.id}`}
-                  >
-                    + 과목 담기
-                  </ButtonLink>
+                  <div className="advisor-row">
+                    <ButtonLink className="advisor-button-small" href={`${ROUTES.ROADMAP_COURSES}?term=${semester.term}`}>
+                      + 과목 담기
+                    </ButtonLink>
+                    <ButtonLink
+                      className="advisor-button-small"
+                      href={`${ROUTES.ROADMAP_ACTIVITIES}?term=${semester.term}`}
+                    >
+                      + 비교과 담기
+                    </ButtonLink>
+                  </div>
                   <label className="advisor-caption">
                     학점 상한{" "}
                     <select
                       className="advisor-input !min-h-8 !w-auto !py-0"
-                      aria-label={`${termLabel(semester.id)} 학점 상한`}
+                      aria-label={`${termLabel(semester.term)} 학점 상한`}
                       value={semester.creditLimit}
+                      disabled={pending}
                       onChange={(e) => {
                         const limit = Number(e.target.value);
-                        if (limit < credits) {
-                          setError(
-                            "이미 담은 과목의 학점보다 상한을 낮출 수 없습니다.",
-                          );
+                        if (limit < total) {
+                          setMessage("");
+                          setError("이미 담은 과목의 학점보다 상한을 낮출 수 없습니다.");
                           return;
                         }
-                        updatePrototype((current) => ({
-                          ...current,
-                          semesters: current.semesters.map((s) =>
-                            s.id === semester.id
-                              ? { ...s, creditLimit: limit }
-                              : s,
-                          ),
-                        }));
-                        setError("");
+                        changeLimit(semester.term, limit);
                       }}
                     >
-                      {creditLimits.map((limit) => (
-                        <option value={limit} key={limit}>
-                          {limit}학점
-                        </option>
-                      ))}
+                      {[...new Set([semester.creditLimit, ...creditLimits])]
+                        .sort((a, b) => a - b)
+                        .map((limit) => (
+                          <option value={limit} key={limit}>
+                            {limit}학점
+                          </option>
+                        ))}
                     </select>
                   </label>
                 </div>
@@ -291,16 +265,13 @@ export function RoadmapPlanner() {
             );
           })}
           <div className="advisor-row">
-            <ButtonLink
-              className="advisor-button-small"
-              href={ROUTES.CAREER_SETUP}
-            >
-              진로와 학업 조건 변경
+            <ButtonLink className="advisor-button-small" href={ROUTES.CAREER_SETUP}>
+              새 로드맵 만들기
             </ButtonLink>
           </div>
         </div>
-        <GraduationSummary />
+        <GraduationSummary roadmapId={roadmap.id} />
       </div>
-    </AdvisorShell>
+    </>
   );
 }

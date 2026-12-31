@@ -23,7 +23,7 @@ export const jobsResponse = {
 };
 
 export const majors = [
-  { id: "ce", name: "컴퓨터공학", label: "컴퓨터공학부" },
+  { id: "cse", name: "컴퓨터공학", label: "컴퓨터공학부" },
   { id: "it", name: "IT응용시스템공학", label: "IT응용시스템공학" },
   { id: "is", name: "정보시스템공학", label: "정보시스템공학" },
 ];
@@ -37,7 +37,7 @@ export const meResponse = {
   email: "student@example.com",
   profile: {
     name: "부기",
-    majorId: "ce",
+    majorId: "cse",
     admissionYear: 2026,
     trackIds: [],
     currentGrade: 2,
@@ -51,7 +51,8 @@ export const extracurricularsResponse = {
 };
 
 export const terms = ["2027-1", "2027-2", "2028-1", "2028-2"];
-export const admissionYears = ["2024", "2025", "2026", "2027"];
+// 졸업요건 자료는 2017~2026학번 일반 신입학 기준. 2027학번 기준은 아직 없음(확인 필요).
+export const admissionYears = ["2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027"];
 export const creditLimits = [15, 18, 21, 24];
 
 // Track names follow Hansung University's Computer Engineering track list.

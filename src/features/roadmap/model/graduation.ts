@@ -10,7 +10,7 @@ const requirements = ([
 
 function graduationRequirements({ major, admissionYear }: PreviewState["settings"]) {
   const majorId = majors.find((item) => item.name === major)?.id;
-  const items = majorId === "ce" && admissionYear === "2026" ? requirements : [];
+  const items = majorId === "cse" && admissionYear === "2026" ? requirements : [];
   return { items, status: items.length ? "available" : "unknown" };
 }
 

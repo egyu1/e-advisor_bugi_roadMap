@@ -1,5 +1,3 @@
-import { INITIAL_STATE, nextTerm, termLabel } from "@/features/roadmap/model/prototype-data";
-import { majorLabel } from "@/features/roadmap/model/mock-data";
 import type { ReactNode } from "react";
 import { StartHeader } from "./StartHeader";
 import { Bugi } from "./AdvisorShell";
@@ -70,8 +68,6 @@ export function EntryShell({
                   <br />
                   나만의 수강 계획
                 </strong>
-                <p>{majorLabel(INITIAL_STATE.settings.major)}　/　{INITIAL_STATE.settings.job}</p>
-                <p>{termLabel(nextTerm(INITIAL_STATE.settings.startTerm))}</p>
               </figcaption>
             </>
           )}
