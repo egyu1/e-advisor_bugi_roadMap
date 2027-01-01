@@ -2,6 +2,7 @@
 // 학생이 직접 적은 관심사 문장으로 컴퓨터공학부 4개 트랙 중 맞는 트랙을 추천한다(1학년 트랙 탐색).
 // Gemini 에는 관심사 문장만 보낸다. 이름, 학번, 이수 내역 등 개인정보는 넣지 않는다.
 import { jsonError } from "@/lib/api/http";
+import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { generateJson, GeminiError } from "@/lib/gemini";
 import { TRACKS, findTrack } from "@/lib/tracks";
@@ -38,6 +39,8 @@ const SCHEMA = {
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  const limited = limitAiCall(auth.userId);
+  if (limited) return limited;
 
   let body: unknown;
   try {

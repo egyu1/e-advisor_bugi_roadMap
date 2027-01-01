@@ -3,6 +3,7 @@
 // Gemini 에는 관심사 문장, 트랙 이름, 과목 이름만 보낸다.
 // 사용자 ID, 이름, 학번, 수강 학기, 성적 등은 넣지 않는다.
 import { COURSE_ID_PATTERN, jsonError } from "@/lib/api/http";
+import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { generateJson, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -50,6 +51,8 @@ const schemaFor = (jobIds: string[]) => ({
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  const limited = limitAiCall(auth.userId);
+  if (limited) return limited;
 
   let body: Body;
   try {

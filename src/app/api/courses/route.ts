@@ -5,6 +5,7 @@ import { jsonError, TERM_PATTERN } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { courseIdsOfferedIn, offeringStatus, type Offering } from "@/lib/terms";
+import { courseTrack } from "@/lib/tracks";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   const db = getSupabaseAdmin();
   let query = db
     .from("courses")
-    .select("id, name, credits, offerings", { count: "exact" })
+    .select("id, name, credits, offerings, target_grade", { count: "exact" })
     .order("id")
     .range((page - 1) * pageSize, page * pageSize - 1);
   if (q) query = query.or(`name.ilike."%${q}%",overview.ilike."%${q}%"`);
@@ -62,6 +63,9 @@ export async function GET(request: NextRequest) {
       id: c.id,
       name: c.name,
       credits: Number(c.credits),
+      // 트랙 전용 과목이면 { id, name }, 공통 과목이면 null
+      track: courseTrack(c.id),
+      targetGrade: c.target_grade,
       offerings: (c.offerings as Offering[]).map((o) => ({ term: o.term, confirmed: o.confirmed })),
       // term 을 지정한 경우: listed(자료에 그 학기 있음) / expected(같은 학기 기준 예상)
       ...(term ? { offering: offeringStatus(c.offerings as Offering[], term) } : {}),

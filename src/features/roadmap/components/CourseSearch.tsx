@@ -32,16 +32,32 @@ type Item = {
   name: string;
   credits: number;
   recommended?: boolean;
+  reason?: string | null;
+  track?: { id: string; name: string } | null;
+  targetGrade?: number | null;
   evidence?: string;
   evidenceWeek?: number | null;
 };
-type CourseList = { items: { id: string; name: string; credits: number; offering?: string }[]; total: number };
+type CourseList = {
+  items: {
+    id: string;
+    name: string;
+    credits: number;
+    offering?: string;
+    track: { id: string; name: string } | null;
+    targetGrade: number | null;
+  }[];
+  total: number;
+};
 type Recommend = {
   recommendations: {
     courseId: string;
     name: string | null;
     credits: number | null;
     score: number;
+    reason: string | null;
+    track: { id: string; name: string } | null;
+    targetGrade: number | null;
     evidence: string[];
     evidenceSource: { title: string; week: number | null };
   }[];
@@ -53,6 +69,8 @@ type CourseDetail = {
   overview: string | null;
   offerings: { term: string; confirmed: boolean }[];
   pdf: { title: string; url: string } | null;
+  prerequisites: { id: string; name: string; kind: "required" | "recommended" }[];
+  prerequisiteNote: string | null;
   weeklyPlan: { week: number; content: string }[];
 };
 
@@ -103,6 +121,7 @@ function Search({ roadmap }: { roadmap: RoadmapDetail }) {
   const [selected, setSelected] = useState<Item[]>([]);
   const [focused, setFocused] = useState("");
   const [excerptOpen, setExcerptOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | string | null>(null);
   const plannedIds = [
@@ -151,10 +170,13 @@ function Search({ roadmap }: { roadmap: RoadmapDetail }) {
             name: r.name ?? r.courseId,
             credits: r.credits ?? 0,
             recommended: true,
+            reason: r.reason,
+            track: r.track,
+            targetGrade: r.targetGrade,
             evidence: r.evidence[0],
             evidenceWeek: r.evidenceSource.week,
           }))
-      : (list.data?.items ?? []).map((c) => ({ id: c.id, name: c.name, credits: c.credits }));
+      : (list.data?.items ?? []).map((c) => ({ id: c.id, name: c.name, credits: c.credits, track: c.track, targetGrade: c.targetGrade }));
   const course = results.find((item) => item.id === focused) ?? results[0];
   const detail = useApi<CourseDetail>(course ? `/api/courses/${course.id}` : null);
   const courseDetail = detail.data?.id === course?.id ? detail.data : undefined;
@@ -167,6 +189,7 @@ function Search({ roadmap }: { roadmap: RoadmapDetail }) {
     );
     setFocused(item.id);
     setExcerptOpen(false);
+    setOverviewOpen(false);
     setError(null);
   }
   async function addCourses() {
@@ -246,6 +269,8 @@ function Search({ roadmap }: { roadmap: RoadmapDetail }) {
                         <button type="button" className="advisor-text-link" onClick={() => setFocused(item.id)}>
                           자세히
                         </button>
+                        {item.track ? ` · ${item.track.name}` : " · 공통"}
+                        {item.targetGrade ? ` · ${item.targetGrade}학년 대상` : ""}
                         {item.evidence ? " · 강의계획서 근거 있음" : ""}
                         {planned.has(item.id) ? " · 이미 담은 과목" : isSelected ? " · 선택 중" : ""}
                       </p>
@@ -273,10 +298,38 @@ function Search({ roadmap }: { roadmap: RoadmapDetail }) {
                     ? ` · 개설 자료 ${courseDetail.offerings.map((o) => termLabel(o.term)).join(", ")}`
                     : ""}
                 </p>
+                {courseDetail && (courseDetail.prerequisites.length > 0 || courseDetail.prerequisiteNote) && (
+                  <p className="advisor-caption">
+                    선수과목:{" "}
+                    {courseDetail.prerequisites.length
+                      ? courseDetail.prerequisites
+                          .map((p) => `${p.name}${p.kind === "required" ? "(필수)" : ""}${planned.has(p.id) ? " ✓" : ""}`)
+                          .join(", ")
+                      : courseDetail.prerequisiteNote}
+                  </p>
+                )}
               </div>
-              <p className="advisor-body">
-                {courseDetail?.overview ?? (detail.loading ? "과목 정보를 불러오고 있어요…" : "과목 개요가 없습니다.")}
-              </p>
+              {course.reason && (
+                <div className="advisor-inset">
+                  <h3 className="advisor-card-title">추천 이유</h3>
+                  <p className="advisor-body">{course.reason}</p>
+                </div>
+              )}
+              <div>
+                <p className={`advisor-body${overviewOpen ? "" : " line-clamp-3"}`}>
+                  {courseDetail?.overview ?? (detail.loading ? "과목 정보를 불러오고 있어요…" : "과목 개요가 없습니다.")}
+                </p>
+                {courseDetail?.overview && courseDetail.overview.length > 120 && (
+                  <button
+                    type="button"
+                    className="advisor-caption underline"
+                    onClick={() => setOverviewOpen(!overviewOpen)}
+                    aria-expanded={overviewOpen}
+                  >
+                    과목 개요 {overviewOpen ? "접기" : "더 보기"}
+                  </button>
+                )}
+              </div>
               {course.evidence ? (
                 <>
                   {!excerptOpen && (

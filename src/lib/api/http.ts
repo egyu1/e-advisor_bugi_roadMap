@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | "not_found"
   | "invalid_input"
   | "credit_limit_exceeded"
+  | "not_offered"
   | "too_many_requests"
   | "upstream_unavailable"
   | "internal";

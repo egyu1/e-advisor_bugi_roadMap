@@ -1,7 +1,7 @@
 // POST /api/roadmaps/{id}/todos  학기에 항목 담기
 //   { type: "course" | "extracurricular" | "custom", term, refId?, title?, memo?, section? }
 //   - course: refId = 과목 코드. 학기 학점 상한을 넘으면 422(credit_limit_exceeded, details 에 학점 정보).
-//             같은 학기에 같은 과목이면 409.
+//             같은 학기에 같은 과목이면 409. 그 학기에 개설되지 않는 과목이면 422(not_offered, details 에 과목 목록).
 //   - extracurricular: refId = 비교과 코드
 //   - custom: title 필수(교양 등 직접 입력). 학점 계산에서 제외된다.
 //   성공: 201 + 담은 항목(GET /api/roadmaps/{id} 의 todos 항목과 같은 형식)
@@ -9,6 +9,7 @@ import { COURSE_ID_PATTERN, jsonError, TERM_PATTERN, UUID_PATTERN } from "@/lib/
 import { invalid, missingRoadmap, readBody } from "@/lib/api/roadmaps";
 import { checkCreditLimit, creditExceededMessage, todoFields, TODO_TYPES, toTodo, type TodoType } from "@/lib/api/todos";
 import { requireUser } from "@/lib/auth";
+import { notOfferedIn, notOfferedMessage } from "@/lib/terms";
 
 export async function POST(request: Request, context: RouteContext<"/api/roadmaps/[id]/todos">) {
   const auth = await requireUser();
@@ -49,9 +50,11 @@ export async function POST(request: Request, context: RouteContext<"/api/roadmap
 
   let credits = 0;
   if (type === "course") {
-    const { data: courses, error } = await db.from("courses").select("credits").in("id", ids);
+    const { data: courses, error } = await db.from("courses").select("id, name, credits, offerings").in("id", ids);
     if (error) return jsonError(500, "internal", "과목 정보를 확인하지 못했습니다.");
     if (courses.length !== ids.length) return invalid("존재하지 않는 과목입니다.");
+    const notOffered = notOfferedIn(courses, term);
+    if (notOffered.length) return jsonError(422, "not_offered", notOfferedMessage(notOffered, term), { courses: notOffered });
     credits = courses.reduce((sum, course) => sum + Number(course.credits), 0);
   }
   const check = await checkCreditLimit(db, roadmapId, term, credits);

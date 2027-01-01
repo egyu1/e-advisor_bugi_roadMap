@@ -1,9 +1,10 @@
 // GET /api/courses/{id}
-// 과목 상세: 기본 정보, 개요, 주차별 계획(강의계획서 청크), 강의계획서 PDF 링크.
+// 과목 상세: 기본 정보, 트랙, 대상 학년, 선수과목, 개요, 주차별 계획(강의계획서 청크), 강의계획서 PDF 링크.
 import type { NextRequest } from "next/server";
 import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { courseTrack } from "@/lib/tracks";
 
 type Offering = { term: string; confirmed: boolean };
 
@@ -19,8 +20,12 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
   }
 
   const db = getSupabaseAdmin();
-  const [courseRes, chunkRes, pdfRes] = await Promise.all([
-    db.from("courses").select("id, name, credits, offerings, overview, skills, keywords").eq("id", id).maybeSingle(),
+  const [courseRes, chunkRes, pdfRes, prereqRes] = await Promise.all([
+    db
+      .from("courses")
+      .select("id, name, credits, offerings, overview, skills, keywords, target_grade, prerequisite_note")
+      .eq("id", id)
+      .maybeSingle(),
     db
       .from("course_embeddings")
       .select("week, content, source_title")
@@ -28,6 +33,7 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
       .not("week", "is", null)
       .order("week"),
     db.from("course_pdf").select("path, filename, source_title").eq("course_id", id).limit(1).maybeSingle(),
+    db.from("course_prerequisites").select("kind, prerequisite:courses!prerequisite_id(id, name)").eq("course_id", id),
   ]);
 
   if (courseRes.error || chunkRes.error) {
@@ -40,6 +46,11 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
   // PDF는 부가 정보라, 조회에 실패해도 과목 상세는 그대로 돌려준다.
   if (pdfRes.error) console.error("[courses/id] course_pdf query failed:", pdfRes.error.code);
   const pdfRow = pdfRes.error ? null : pdfRes.data;
+  if (prereqRes.error) console.error("[courses/id] prerequisites query failed:", prereqRes.error.code);
+  const prerequisites = (prereqRes.data ?? []).flatMap((p) => {
+    const pre = p.prerequisite as unknown as { id: string; name: string } | null;
+    return pre ? [{ id: pre.id, name: pre.name, kind: p.kind as "required" | "recommended" }] : [];
+  });
   const pdf = pdfRow
     ? {
         title: pdfRow.source_title,
@@ -55,6 +66,12 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
     overview: c.overview,
     skills: c.skills,
     keywords: c.keywords,
+    track: courseTrack(c.id),
+    // 강의계획서의 대상 학년(1~4), 전학년이면 null
+    targetGrade: c.target_grade,
+    // 선수과목: DB에 있는 과목만 연결(kind: required 필수 / recommended 권장), note 는 계획서 원문
+    prerequisites,
+    prerequisiteNote: c.prerequisite_note,
     sourceTitle: chunkRes.data[0]?.source_title ?? null,
     pdf,
     weeklyPlan: chunkRes.data.map((w) => ({
