@@ -40,6 +40,7 @@ export function PortfolioPreview() {
     [manual, setManual] = useState(false);
   const [analysis, setAnalysis] = useState<ReturnType<typeof analyze>>();
   const [job, setJob] = useState(student.job);
+  const [manualSelection, rememberSelection] = useState<string[] | null>(null);
   const [ids, select] = useState<string[] | null>(null);
   const [hiddenPhotos, hidePhotos] = useState<string[]>([]),
     [hiddenLinks, hideLinks] = useState<string[]>([]);
@@ -195,7 +196,11 @@ export function PortfolioPreview() {
       title={title}
       description={description}
       actions={
-        direct ? (
+        review && !analysis && !final ? (
+          <Button variant="secondary" onClick={() => go(previous)}>
+            ← 기록 다시 선택
+          </Button>
+        ) : direct ? (
           <Button variant="secondary" onClick={() => go("input")}>
             ← 내보내기
           </Button>
@@ -358,36 +363,38 @@ export function PortfolioPreview() {
                   {options(a)}
                 </div>
               ))}
-            {(["award", "certificate"] as const).map((k) => {
-              const pool = group(k).filter(
-                  (a) => suggested.includes(a.id) || selected.includes(a.id),
-                ),
-                picked = pool.filter((a) => selected.includes(a.id));
-              return (
-                <Checkbox
-                  key={k}
-                  disabled={!pool.length}
-                  checked={picked.length > 0}
-                  onChange={(v) =>
-                    select([
-                      ...selected.filter(
-                        (id) => !pool.some((a) => a.id === id),
-                      ),
-                      ...(v ? pool.map((a) => a.id) : []),
-                    ])
-                  }
-                >
-                  {labels[k]} {picked.length}건　　{" "}
-                  {picked.map(nameOf).join(" · ")}
-                </Checkbox>
-              );
-            })}
-            <button
-              className="pf-link self-end"
-              onClick={() => expand(!expanded)}
-            >
-              {expanded ? "목록 접기" : "전체 기록에서 변경"}
-            </button>
+            <div className="pf-secondary-choices pf-stack">
+              {(["award", "certificate"] as const).map((k) => {
+                const pool = group(k).filter(
+                    (a) => suggested.includes(a.id) || selected.includes(a.id),
+                  ),
+                  picked = pool.filter((a) => selected.includes(a.id));
+                return (
+                  <Checkbox
+                    key={k}
+                    disabled={!pool.length}
+                    checked={picked.length > 0}
+                    onChange={(v) =>
+                      select([
+                        ...selected.filter(
+                          (id) => !pool.some((a) => a.id === id),
+                        ),
+                        ...(v ? pool.map((a) => a.id) : []),
+                      ])
+                    }
+                  >
+                    {labels[k]} {picked.length}건　　{" "}
+                    {picked.map(nameOf).join(" · ")}
+                  </Checkbox>
+                );
+              })}
+              <button
+                className="pf-link pf-change-selection"
+                onClick={() => expand(!expanded)}
+              >
+                {expanded ? "목록 접기" : "전체 기록에서 변경"}
+              </button>
+            </div>
             {expanded && kinds.map(choices)}
             <div className="pf-between pf-end">
               <small>{summary}</small>
@@ -406,8 +413,11 @@ export function PortfolioPreview() {
                   : "어떤 경험을 골라야 할지 고민된다면"}
               </h3>
               <p>
-                희망 직무와 프로젝트 기여 내용을 바탕으로 관련 수상과 자격증을
-                함께 고르는 목업입니다.
+                {step === "recommended"
+                  ? suggested.length
+                    ? "직무와 관련된 프로젝트와 연결 수상, 자격증을 골랐어요. 선택한 기록은 직접 바꿀 수 있어요."
+                    : "추천할 기록이 없습니다."
+                  : "희망 직무와 프로젝트 기여 내용을 바탕으로 관련 수상과 자격증까지 골라 드려요."}
               </p>
             </div>
             <select
@@ -426,8 +436,10 @@ export function PortfolioPreview() {
             <Button
               onClick={() => {
                 if (step === "recommended") {
+                  select(manualSelection);
                   go("direct");
                 } else {
+                  rememberSelection(ids);
                   select(suggested);
                   go("recommended");
                 }
@@ -543,9 +555,6 @@ export function PortfolioPreview() {
                   <Button type="submit">수정 적용</Button>
                 </div>
                 {error && <p role="alert">{error}</p>}
-                <Button variant="quiet" onClick={() => go(previous)}>
-                  ← 기록 다시 선택
-                </Button>
               </form>
             )}
             {invalid && <p role="alert">{invalid}</p>}
@@ -570,7 +579,8 @@ export function PortfolioPreview() {
                 }
                 onClick={() => {
                   const previousTitle = document.title;
-                  document.title = student.name + "_" + documentTitle;
+                  document.title =
+                    student.name + "_" + documentTitle.replaceAll(" ", "_");
                   try {
                     window.print();
                   } finally {
@@ -625,8 +635,15 @@ export function PortfolioPreview() {
         onClose={() => finish(false)}
         footer={<Button onClick={() => finish(false)}>확인</Button>}
       >
-        <Bugi pose={16} />
-        인쇄 창에서 PDF로 저장을 선택한 경우 다운로드 폴더를 확인해 주세요.
+        <div className="pf-export-result">
+          <Bugi pose={16} />
+          <strong>
+            {student.name}_{documentTitle.replaceAll(" ", "_")}.pdf
+          </strong>
+          <small>
+            인쇄 창에서 PDF로 저장을 선택한 경우 저장 위치를 확인해 주세요.
+          </small>
+        </div>
       </Dialog>
     </PortfolioShell>
   );
