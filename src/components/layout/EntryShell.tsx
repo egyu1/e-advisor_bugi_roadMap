@@ -1,10 +1,13 @@
-import { INITIAL_STATE, nextTerm, termLabel } from "@/features/roadmap/model/prototype-data";
+import {
+  INITIAL_STATE,
+  nextTerm,
+  termLabel,
+} from "@/features/roadmap/model/prototype-data";
 import { majorLabel } from "@/features/roadmap/model/mock-data";
 import type { ReactNode } from "react";
 import { StartHeader } from "./StartHeader";
 import { Bugi } from "./AdvisorShell";
-import { BugiLoading } from "@/components/loading/BugiLoading";
-import type { BugiLoadingVariant } from "@/components/loading/loading-variants";
+import { Spinner } from "@/components/ui";
 
 /** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */
 export function EntryShell({
@@ -70,7 +73,10 @@ export function EntryShell({
                   <br />
                   나만의 수강 계획
                 </strong>
-                <p>{majorLabel(INITIAL_STATE.settings.major)}　/　{INITIAL_STATE.settings.job}</p>
+                <p>
+                  {majorLabel(INITIAL_STATE.settings.major)}　/　
+                  {INITIAL_STATE.settings.job}
+                </p>
                 <p>{termLabel(nextTerm(INITIAL_STATE.settings.startTerm))}</p>
               </figcaption>
             </>
@@ -91,15 +97,15 @@ export function EntryShell({
 }
 
 export function EntryLoading({
-  variant = "journey",
-  title,
+  title = "화면을 불러오는 중입니다…",
 }: {
-  variant?: BugiLoadingVariant;
   title?: string;
 }) {
   return (
     <div className="advisor-root entry-root">
-      <BugiLoading variant={variant} title={title} layout="page" />
+      <div className="p-8">
+        <Spinner label={title} />
+      </div>
     </div>
   );
 }

@@ -28,6 +28,11 @@ import { GraduationSummary } from "./GraduationSummary";
 import { RoadmapTabs } from "./RoadmapTabs";
 
 export function RoadmapPlanner() {
+  const params = useSearchParams();
+  return <RoadmapPlannerView key={params.toString()} />;
+}
+
+function RoadmapPlannerView() {
   const state = usePrototype();
   const params = useSearchParams();
   const [expanded, setExpanded] = useState<string[] | null>(null);
@@ -76,6 +81,12 @@ export function RoadmapPlanner() {
     const item = source?.courses.find((c) => c.courseId === courseId);
     if (!destination || !item || fromId === toId) return;
     const course = courseById(courseId);
+    if (!course.terms.includes(toId)) {
+      setError(
+        `${course.name}의 ${termLabel(toId)} 개설 정보를 확인할 수 없습니다. 다른 학기를 선택해 주세요.`,
+      );
+      return;
+    }
     if (
       semesterCredits(destination) + course.credits >
       destination.creditLimit

@@ -1,7 +1,5 @@
 import { EntryLoading } from "@/components/layout/EntryShell";
 
 export default function Loading() {
-  return (
-    <EntryLoading variant="connect" title="학기별 계획을 불러오고 있어요" />
-  );
+  return <EntryLoading title="로드맵 화면을 불러오는 중입니다…" />;
 }

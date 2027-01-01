@@ -1,24 +1,42 @@
-import { PagePlaceholder } from "@/components/layout/PagePlaceholder";
+import { AdvisorShell } from "@/components/layout/AdvisorShell";
+import { ButtonLink, Card, EmptyState } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
+import { RoadmapTabs } from "@/features/roadmap/components/RoadmapTabs";
+import { ActivityPlans } from "@/features/roadmap/components/ActivityPlans";
 
 export default function RoadmapActivitiesPage() {
   return (
-    <PagePlaceholder
-      headerType="app"
-      activeNavHref={ROUTES.ROADMAP}
-      badge="04 직무 관련 비교과 추천"
+    <AdvisorShell
       title="직무 관련 비교과 추천"
-      description="목표 직무에 도움이 되는 비교과 활동을 추천받고 학기별 계획에 추가하는 화면입니다."
-      sections={[
-        "직무 관련 비교과 추천 목록 영역",
-        "비교과 상세 정보 및 학기 지정 추가 액션 영역",
-        "계획에 추가된 비교과 활동 확인 영역",
-      ]}
-      relatedLinks={[
-        { label: "02 내 진로로드맵", href: ROUTES.ROADMAP },
-        { label: "07 이수 현황", href: ROUTES.ROADMAP_PROGRESS },
-        { label: "08 내 포트폴리오", href: ROUTES.PORTFOLIO },
-      ]}
-    />
+      description="목표 직무에 도움이 되는 비교과 활동과 학기별 계획을 확인하는 공간이에요."
+      season="summer"
+      actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}
+    >
+      <RoadmapTabs active="activities" />
+      <div className="advisor-grid">
+        <Card title="추천 비교과 활동">
+          <EmptyState>
+            추천할 비교과 활동을 준비하고 있어요.
+            <br />
+            활동 정보가 준비되면 이곳에서 확인할 수 있어요.
+          </EmptyState>
+        </Card>
+        <Card title="활동 상세">
+          <EmptyState>
+            아직 표시할 활동 정보가 없어요.
+            <br />
+            활동별 내용과 참여 정보를 이곳에서 안내할 예정이에요.
+          </EmptyState>
+        </Card>
+      </div>
+      <Card title="내 비교과 계획">
+        <ActivityPlans />
+        <div className="advisor-row">
+          <ButtonLink href={ROUTES.ROADMAP}>학기별 계획 보기</ButtonLink>
+          <ButtonLink href={ROUTES.ROADMAP_PROGRESS}>이수 현황 보기</ButtonLink>
+          <ButtonLink href={ROUTES.PORTFOLIO}>내 포트폴리오</ButtonLink>
+        </div>
+      </Card>
+    </AdvisorShell>
   );
 }

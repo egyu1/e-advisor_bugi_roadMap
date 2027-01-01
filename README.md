@@ -107,4 +107,7 @@ npm run dev
 ```bash
 npm run build
 npm run lint
+npm run test:auth
 ```
+
+`test:auth`는 외부 계정이나 네트워크를 사용하지 않고 인증·API 오류 처리를 검증합니다. 화면별 기능 검증 결과와 아직 연결하지 않은 기능은 [기능 검증 보고서](docs/verification-report-2027-01-01.md)를 참고하세요.

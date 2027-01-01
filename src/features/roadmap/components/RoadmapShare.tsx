@@ -61,9 +61,14 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
               value={draft.visibility}
               options={[
                 { value: "private", label: "비공개 · 나만 보기" },
-                { value: "public", label: "공개 · 학생이 선배 로드맵에서 찾을 수 있음" },
+                {
+                  value: "public",
+                  label: "공개 · 학생이 선배 로드맵에서 찾을 수 있음",
+                },
               ]}
-              onChange={(visibility) => setDraft((current) => ({ ...current, visibility }))}
+              onChange={(visibility) =>
+                setDraft((current) => ({ ...current, visibility }))
+              }
             />
             <hr className="advisor-divider" />
             <h2 className="advisor-card-title">공개 항목</h2>
@@ -101,7 +106,16 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
             </p>
             {error && <Notice error>{error}</Notice>}
             <div className="advisor-row">
-              <ButtonLink href={ROUTES.ROADMAP}>취소</ButtonLink>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setDraft(initial);
+                  setError("");
+                  router.push(ROUTES.ROADMAP);
+                }}
+              >
+                취소
+              </Button>
               <Button type="submit">공개 설정 저장</Button>
             </div>
           </Card>
@@ -151,20 +165,28 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
           {draft.activities && (
             <div className="advisor-list-item">
               <strong>비교과 계획</strong>
-              {activities.length ? activities.map((semester) => (
-                <p className="advisor-caption" key={semester.id}>
-                  {semester.activity} · {termLabel(semester.id)}
+              {activities.length ? (
+                activities.map((semester) => (
+                  <p className="advisor-caption" key={semester.id}>
+                    {semester.activity} · {termLabel(semester.id)}
+                  </p>
+                ))
+              ) : (
+                <p className="advisor-caption">
+                  아직 담은 비교과 활동이 없습니다.
                 </p>
-              )) : (
-                <p className="advisor-caption">아직 담은 비교과 활동이 없습니다.</p>
               )}
             </div>
           )}
           {!draft.title &&
             !draft.courses &&
             !draft.activities &&
-            !draft.memos && (
-              <EmptyState>공개할 항목을 왼쪽에서 선택해 주세요.</EmptyState>
+            (!draft.memos || !state.semesters.some((s) => s.memo)) && (
+              <EmptyState>
+                {draft.memos
+                  ? "공개할 학기별 메모가 없어요. 다른 공개 항목을 선택해 주세요."
+                  : "공개할 항목을 왼쪽에서 선택해 주세요."}
+              </EmptyState>
             )}
           <div>
             <Button

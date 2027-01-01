@@ -8,7 +8,6 @@ import { AuthResult } from "@/features/auth/components/AuthResult";
 import { savePrototype } from "@/features/roadmap/model/prototype-store";
 import { useState } from "react";
 import { LoadingPreview } from "./LoadingPreview";
-import { isBugiLoadingVariant } from "@/components/loading/loading-variants";
 
 import { UiPreview } from "./UiPreview";
 
@@ -82,9 +81,11 @@ export function StatusPreview() {
   const router = useRouter();
   const [error, setError] = useState("");
   if (state === "loading") {
-    const phase = params.get("phase");
-    const variant = isBugiLoadingVariant(phase) ? phase : "search";
-    return <LoadingPreview key={variant} initialVariant={variant} />;
+    const result =
+      params.get("result") === "portfolio" || params.get("phase") === "match"
+        ? "portfolio"
+        : "roadmap";
+    return <LoadingPreview key={result} initialResult={result} />;
   }
   if (state === "ui") return <UiPreview />;
   if (state === "login-error" || state === "confirm-error")
