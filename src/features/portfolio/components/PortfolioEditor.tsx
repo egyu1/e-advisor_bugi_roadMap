@@ -58,11 +58,11 @@ function RecordCard({
       {award && (
         <span className="pf-ribbon">
           수상　 {nameOf(award)}{" "}
-          <b>
-            {awards.length > 1
-              ? "외 " + (awards.length - 1) + "건"
-              : month(award.date)}
-          </b>
+          {awards.length > 1 ? (
+            <b>외 {awards.length - 1}건</b>
+          ) : (
+            <time>{month(award.date)}</time>
+          )}
         </span>
       )}
       <span className="pf-between">
@@ -94,7 +94,11 @@ export function PortfolioEditor() {
       setScroll({
         position: Math.round(el.scrollLeft),
         limit,
-        width: (100 * el.clientWidth) / el.scrollWidth,
+        width:
+          (100 *
+            (el.clientWidth -
+              parseFloat(getComputedStyle(el).paddingInlineStart) * 2)) /
+          el.scrollWidth,
       });
     }
     const observer = new ResizeObserver(sync);
@@ -249,6 +253,7 @@ export function PortfolioEditor() {
         <ActivityDetail
           key={detail.id}
           item={detail}
+          combined={filter === "all"}
           items={items}
           edit={setForm}
           remove={setTarget}
