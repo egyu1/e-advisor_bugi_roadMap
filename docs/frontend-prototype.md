@@ -31,12 +31,15 @@ npm run dev
 | `/career/setup` | 직무·학업 조건 선택, 빈 새 계획 생성, 선배 로드맵 진입 |
 | `/roadmap` | 학기 펼침, 학기 추가, 과목 이동·삭제, 학점 상한 변경, 저장 |
 | `/roadmap/courses` | 검색·필터, 여러 과목 선택, 근거·발췌 펼침, 선택 학기에 담기 |
+| `/roadmap/activities` | 공통 e-Advisor 레이아웃, 비교과 활동 탭 표시, 추천·상세·계획의 준비 안내 및 관련 화면 이동 |
 | `/senior-roadmaps` | 검색·전공 필터, 상세 선택, 비공개 초안으로 복사 |
 | `/roadmap/share` | 공개 범위·항목 변경, 미리보기, 저장·취소 |
 | `/roadmap/progress` | 학기·과목·이수 상태 선택, 저장, 학점 요약·진행률 반영 |
 | `/login` | 필수 입력 검증, 비밀번호 표시, 로그인 API 요청, 오류 표시 |
 | `/portfolio` | 공통 헤더·캠퍼스 배너, 기본 정보 편집, 완료 교과·프로젝트 선택, 링크 검증, 초안 저장 |
 | `/portfolio/preview` | 상담용·취업용 배치 전환, 편집 내용 반영, 브라우저 인쇄로 PDF 저장 |
+
+회의 피드백에 따라 `/roadmap`과 `/portfolio/preview` 결과 진입에만 부기 애니메이션을 최소 1.8초 표시한다. 일반 화면과 인증 요청에는 기본 로딩만 사용한다. 재생 시간과 적용 범위는 `docs/loading-animations.md`에서 확인한다.
 
 ## 데이터와 연동 경계
 
@@ -50,7 +53,7 @@ npm run dev
 
 공개 설정은 로컬 미리보기만 바꾸며 게시하지 않는다. 실제 공개 API가 없으므로 공개 링크 복사 버튼은 안내와 함께 비활성화했다. 선배 로드맵 목록도 시안의 예시다.
 
-비교과 추천의 본 화면은 기존 페이지를 유지했다. 포트폴리오 편집과 미리보기는 로드맵과 동일한 `AdvisorShell`을 사용하며 상담용에는 학업 계획을, 취업용에는 프로젝트를 먼저 표시한다. 포트폴리오 초안은 별도 `localStorage` 키 `bugi-portfolio-prototype-v1`에 저장한다. 완료 교과와 대표 로드맵은 기존 로드맵의 예시 상태를 참조한다. 결과물 링크는 HTTP/HTTPS 주소만 허용한다.
+비교과 추천 화면은 로드맵과 동일한 `AdvisorShell`과 공통 카드·버튼을 사용한다. 추천·상세 영역은 준비 안내를 표시하며, 계획 영역은 로드맵 저장소의 실제 예시 계획과 연결했다. 실제 비교과 조회·추천·학기별 추가 기능은 아직 연결하지 않았다. 포트폴리오 편집과 미리보기도 같은 레이아웃을 사용하며 상담용에는 학업 계획을, 취업용에는 프로젝트를 먼저 표시한다. 포트폴리오 초안은 별도 `localStorage` 키 `bugi-portfolio-prototype-v1`에 저장한다. 완료 교과와 대표 로드맵은 기존 로드맵의 예시 상태를 참조한다. 결과물 링크는 HTTP/HTTPS 주소만 허용한다.
 
 포트폴리오의 PDF 내보내기는 브라우저 인쇄 창을 열며, 사용자가 PDF 저장을 선택한다. 인쇄 시 헤더·배너·버튼을 숨기고 문서만 출력한다. 서버 PDF 생성과 온라인 공유는 구현하지 않았다. 상태 테스트의 PDF 오류는 Figma 시연 화면이다. 공통 `AppHeader`에는 `variant="advisor"`, `StartHeader`에는 `variant="entry"`를 추가해 담당 화면의 디자인을 적용하고 기존 페이지의 기본 헤더는 보존했다.
 
@@ -58,7 +61,7 @@ npm run dev
 
 - `src/components/layout/AdvisorShell.tsx`: 공통 프레임·제목·캠퍼스 및 부기 스프라이트
 - `src/components/layout/EntryShell.tsx`: Figma V2의 시작·인증·초기 탐색 공통 레이아웃과 원본 이미지 크롭
-- `src/components/ui/advisor.tsx`: 카드·버튼·입력 레이블·체크박스·진행 막대
+- `src/components/ui/`: 카드·버튼·입력·선택·진행 막대 등 공통 UI 컴포넌트와 `index.ts` 진입점
 - `src/styles/advisor.css`: Figma 팔레트·간격·반응형 스타일
 - `src/styles/onboarding.css`: 시작·인증 시안의 485px 이미지·515px 본문·버튼·반응형 스타일
 - `src/styles/portfolio.css`: 포트폴리오 편집·미리보기 배치와 문서 인쇄 스타일

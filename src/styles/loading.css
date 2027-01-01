@@ -128,6 +128,16 @@
   margin: 0 auto;
   padding: 40px 24px 48px;
 }
+.result-reveal-screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
 .bugi-loading-preview-heading {
   margin-bottom: 24px;
   text-align: center;
@@ -221,5 +231,13 @@
   .bugi-loading-sprite,
   .bugi-loading-dots > span {
     animation: none;
+  }
+}
+@media print {
+  .result-reveal-screen {
+    display: none;
+  }
+  .result-reveal-content[hidden] {
+    display: block;
   }
 }

@@ -77,7 +77,10 @@ export function PortfolioEditor() {
       projects: [
         ...current.projects,
         {
-          id: crypto.randomUUID(),
+          // Draft identifiers also work in local HTTP previews without randomUUID.
+          id:
+            globalThis.crypto?.randomUUID?.() ??
+            `project-${Date.now()}-${Math.random().toString(36).slice(2)}`,
           title: projectTitle.trim(),
           description: projectDescription.trim(),
           link: projectLink.trim(),

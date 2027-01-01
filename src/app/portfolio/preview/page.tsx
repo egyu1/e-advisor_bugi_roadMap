@@ -1,5 +1,10 @@
 import { PortfolioPreview } from "@/features/portfolio/components/PortfolioPreview";
+import { ResultReveal } from "@/components/loading/ResultReveal";
 
 export default function PortfolioPreviewPage() {
-  return <PortfolioPreview />;
+  return (
+    <ResultReveal kind="portfolio">
+      <PortfolioPreview />
+    </ResultReveal>
+  );
 }

@@ -26,6 +26,11 @@ import { mockProgress } from "../model/graduation";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 
 export function CourseSearch() {
+  const params = useSearchParams();
+  return <CourseSearchForm key={params.toString()} />;
+}
+
+function CourseSearchForm() {
   const router = useRouter();
   const params = useSearchParams();
   const state = usePrototype();
@@ -47,11 +52,11 @@ export function CourseSearch() {
   const [error, setError] = useState("");
   const { requirements } = mockProgress(state);
   function isNeeded(category: string) {
-    return requirements.some((row) =>
-      !row.satisfied && (
-        (category === "전필" && row.category === "major_required") ||
-        (category === "전선" && row.category === "major_elective")
-      )
+    return requirements.some(
+      (row) =>
+        !row.satisfied &&
+        ((category === "전필" && row.category === "major_required") ||
+          (category === "전선" && row.category === "major_elective")),
     );
   }
   const results = COURSES.filter(
@@ -63,7 +68,9 @@ export function CourseSearch() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   ).sort((a, b) => {
-    const priority = needed ? Number(isNeeded(b.category)) - Number(isNeeded(a.category)) : 0;
+    const priority = needed
+      ? Number(isNeeded(b.category)) - Number(isNeeded(a.category))
+      : 0;
     return priority || Number(!!b.recommended) - Number(!!a.recommended);
   });
   const course = results.find((item) => item.id === focused) ?? results[0];
@@ -135,6 +142,8 @@ export function CourseSearch() {
       );
       return;
     }
+    setSelected([]);
+    setError("");
     router.push(`${ROUTES.ROADMAP}?term=${selectedTerm}&added=1`);
   }
 
@@ -214,7 +223,10 @@ export function CourseSearch() {
                 <h3 className="advisor-strong">{course.name}</h3>
                 <p className="advisor-caption">
                   {course.category === "전필" ? "전공필수" : "전공선택"} ·{" "}
-                  {course.credits}학점 · {course.terms.includes(selectedTerm) ? termLabel(selectedTerm) + " 개설 예시" : "개설 정보 없음"}
+                  {course.credits}학점 ·{" "}
+                  {course.terms.includes(selectedTerm)
+                    ? termLabel(selectedTerm) + " 개설 예시"
+                    : "개설 정보 없음"}
                 </p>
               </div>
               <p className="advisor-body">
@@ -267,8 +279,8 @@ export function CourseSearch() {
                 <div className="advisor-inset">
                   <strong>강의계획서 근거가 부족한 경우</strong>
                   <p className="advisor-caption">
-                    과목명, 이수구분, 학점, 개설 학기를 확인해 주세요. 확인된 근거가
-                    없어 추천 이유를 표시하지 않습니다.
+                    과목명, 이수구분, 학점, 개설 학기를 확인해 주세요. 확인된
+                    근거가 없어 추천 이유를 표시하지 않습니다.
                   </p>
                 </div>
               )}
