@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 
-export function RoadmapTabs({ active }: { active: "plan" | "progress" | "activities" }) {
+export function RoadmapTabs({
+  active,
+}: {
+  active: "plan" | "progress" | "activities";
+}) {
   return (
     <nav className="advisor-tabs" aria-label="로드맵 단계">
       <Link

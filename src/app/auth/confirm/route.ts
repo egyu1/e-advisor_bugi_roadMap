@@ -4,11 +4,19 @@
 // 성공하면 next(기본 /profile)로, 실패하면 /login?error=confirm 으로 이동한다.
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase/server";
 
 function safeNext(raw: string | null): string {
   // 외부 주소로의 이동(open redirect) 방지: 같은 사이트 경로만 허용
-  return raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/profile";
+  return raw &&
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !raw.startsWith("/\\")
+    ? raw
+    : "/profile";
 }
 
 export async function GET(request: NextRequest) {
@@ -18,16 +26,28 @@ export async function GET(request: NextRequest) {
   const type = params.get("type") as EmailOtpType | null;
   const code = params.get("code");
 
-  const supabase = await createSupabaseServerClient();
   let ok = false;
-  if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    ok = !error;
-  } else if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    ok = !error;
+  if (isSupabaseConfigured() && ((tokenHash && type) || code)) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (tokenHash && type) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type,
+        });
+        ok = !error;
+      } else if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        ok = !error;
+      }
+    } catch {
+      ok = false;
+    }
   }
 
-  const target = new URL(ok ? next : "/login?error=confirm", request.nextUrl.origin);
+  const target = new URL(
+    ok ? next : "/login?error=confirm",
+    request.nextUrl.origin,
+  );
   return NextResponse.redirect(target);
 }

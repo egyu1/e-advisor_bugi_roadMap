@@ -14,7 +14,7 @@ import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, TERM_PATTERN } from "@/
 import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { embedQuery, EMBED_MODEL, generateJson, GeminiError } from "@/lib/gemini";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { courseIdsOfferedIn, gradeAtTerm } from "@/lib/terms";
 import { courseTrack, courseTrackId, findTrack } from "@/lib/tracks";
 
@@ -124,7 +124,11 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as Body;
   } catch {
-    return jsonError(422, "invalid_input", "요청 본문이 올바른 JSON 이 아닙니다.");
+    return jsonError(
+      422,
+      "invalid_input",
+      "요청 본문이 올바른 JSON 이 아닙니다.",
+    );
   }
   if (typeof body !== "object" || body === null) {
     return jsonError(422, "invalid_input", "요청 본문이 올바르지 않습니다.");
@@ -133,20 +137,39 @@ export async function POST(request: Request) {
   const jobText = typeof body.jobText === "string" ? body.jobText.trim() : "";
   const jobId = typeof body.jobId === "string" ? body.jobId.trim() : "";
   if (!jobText && !jobId) {
-    return jsonError(422, "invalid_input", "jobId 또는 jobText 중 하나가 필요합니다.");
+    return jsonError(
+      422,
+      "invalid_input",
+      "jobId 또는 jobText 중 하나가 필요합니다.",
+    );
   }
   if (jobText.length > MAX_JOB_TEXT) {
-    return jsonError(422, "invalid_input", `jobText 는 ${MAX_JOB_TEXT}자 이하여야 합니다.`);
+    return jsonError(
+      422,
+      "invalid_input",
+      `jobText 는 ${MAX_JOB_TEXT}자 이하여야 합니다.`,
+    );
   }
 
   const term = body.term;
-  if (term !== undefined && (typeof term !== "string" || !TERM_PATTERN.test(term))) {
+  if (
+    term !== undefined &&
+    (typeof term !== "string" || !TERM_PATTERN.test(term))
+  ) {
     return jsonError(422, "invalid_input", "term 은 2027-1 형식이어야 합니다.");
   }
 
   const topK = body.topK ?? DEFAULT_TOP_K;
-  if (!Number.isInteger(topK) || (topK as number) < 1 || (topK as number) > MAX_TOP_K) {
-    return jsonError(422, "invalid_input", `topK 는 1~${MAX_TOP_K} 사이 정수여야 합니다.`);
+  if (
+    !Number.isInteger(topK) ||
+    (topK as number) < 1 ||
+    (topK as number) > MAX_TOP_K
+  ) {
+    return jsonError(
+      422,
+      "invalid_input",
+      `topK 는 1~${MAX_TOP_K} 사이 정수여야 합니다.`,
+    );
   }
 
   const excludes = body.excludeCourseIds ?? [];
@@ -155,7 +178,11 @@ export async function POST(request: Request) {
     excludes.length > MAX_EXCLUDES ||
     !excludes.every((x) => typeof x === "string" && COURSE_ID_PATTERN.test(x))
   ) {
-    return jsonError(422, "invalid_input", "excludeCourseIds 는 과목 코드 문자열 배열이어야 합니다.");
+    return jsonError(
+      422,
+      "invalid_input",
+      "excludeCourseIds 는 과목 코드 문자열 배열이어야 합니다.",
+    );
   }
 
   if (
@@ -167,6 +194,9 @@ export async function POST(request: Request) {
   }
   if (body.grade !== undefined && (!Number.isInteger(body.grade) || (body.grade as number) < 1 || (body.grade as number) > 4)) {
     return jsonError(422, "invalid_input", "grade 는 1~4 사이 정수여야 합니다.");
+  }
+  if (!isSupabaseAdminConfigured()) {
+    return jsonError(503, "upstream_unavailable", "과목 추천 연결이 아직 준비되지 않았습니다.");
   }
   const { data: profile, error: profileError } = await auth.supabase
     .from("profiles")
@@ -195,13 +225,20 @@ export async function POST(request: Request) {
   // 검색 질의 문장: 직접 입력한 문장이 있으면 우선, 없으면 직무 이름과 설명
   let queryText = jobText;
   if (!queryText) {
-    const { data: job, error } = await db.from("jobs").select("*").eq("id", jobId).maybeSingle();
+    const { data: job, error } = await db
+      .from("jobs")
+      .select("*")
+      .eq("id", jobId)
+      .maybeSingle();
     if (error) {
       console.error("[recommend] job lookup failed:", error.code);
       return jsonError(500, "internal", "직무 정보를 불러오지 못했습니다.");
     }
-    if (!job) return jsonError(422, "invalid_input", "존재하지 않는 jobId 입니다.");
-    queryText = [job.name, job.description].filter((s) => typeof s === "string" && s.trim()).join("\n");
+    if (!job)
+      return jsonError(422, "invalid_input", "존재하지 않는 jobId 입니다.");
+    queryText = [job.name, job.description]
+      .filter((s) => typeof s === "string" && s.trim())
+      .join("\n");
   }
 
   // 후보 과목 제한: 학기 개설 여부, 제외 목록
@@ -237,8 +274,15 @@ export async function POST(request: Request) {
   try {
     vector = await embedQuery(queryText);
   } catch (e) {
-    console.error("[recommend] embedding failed:", e instanceof GeminiError ? e.message : "unknown");
-    return jsonError(503, "upstream_unavailable", "추천 서비스가 잠시 응답하지 않습니다. 잠시 후 다시 시도해 주세요.");
+    console.error(
+      "[recommend] embedding failed:",
+      e instanceof GeminiError ? e.message : "unknown",
+    );
+    return jsonError(
+      503,
+      "upstream_unavailable",
+      "추천 서비스가 잠시 응답하지 않습니다. 잠시 후 다시 시도해 주세요.",
+    );
   }
 
   const { data: matches, error: matchError } = await db.rpc("match_courses", {
@@ -277,7 +321,9 @@ export async function POST(request: Request) {
     recommendations: rows.map((r) => ({
       courseId: r.course_id,
       name: byId.get(r.course_id)?.name ?? null,
-      credits: byId.has(r.course_id) ? Number(byId.get(r.course_id)!.credits) : null,
+      credits: byId.has(r.course_id)
+        ? Number(byId.get(r.course_id)!.credits)
+        : null,
       score: Math.round(r.score * 1000) / 1000,
       reason: reasons?.get(r.course_id) ?? null,
       track: courseTrack(r.course_id),

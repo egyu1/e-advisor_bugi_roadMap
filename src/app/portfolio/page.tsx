@@ -1,5 +1,5 @@
-import { ActivityBoard } from "@/features/portfolio/components/ActivityBoard";
+import { PortfolioEditor } from "@/features/portfolio/components/PortfolioEditor";
 
 export default function PortfolioPage() {
-  return <ActivityBoard />;
+  return <PortfolioEditor />;
 }

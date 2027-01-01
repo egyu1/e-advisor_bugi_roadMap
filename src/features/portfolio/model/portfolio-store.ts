@@ -1,170 +1,308 @@
 "use client";
+// 포트폴리오 화면 데이터: 서버 API(/api/me, /api/activities, /api/roadmaps, /api/jobs)에서 불러오고
+// 화면용 Activity 형식(portfolio-mock.ts)으로 바꿔 둔다. 저장·삭제도 서버 API로 보낸다.
+import { useEffect, useSyncExternalStore } from "react";
+import { api, ApiError, toApiError } from "@/lib/client/api";
+import { majors } from "@/features/roadmap/model/mock-data";
+import type { Activity, Kind } from "./portfolio-mock";
 
-// 포트폴리오 초안: 편집·미리보기 화면이 함께 쓰는 메모리 상태 + 서버(/api/portfolios) 저장.
-// 서버 items 에는 kind 를 붙여 저장한다: project(직접 추가), course(이수 완료 교과), plan(학업 계획 요약).
-import { useSyncExternalStore } from "react";
-import type { PortfolioPreviewMode } from "@/types/domain";
-import { api } from "@/lib/client/api";
-
-export interface PortfolioProject {
+type ApiFile = { path: string; caption?: string; name?: string; url: string | null };
+type ApiActivity = {
   id: string;
+  kind: Kind;
+  term: string | null;
   title: string;
-  description: string;
-  link: string;
-  selected: boolean;
-}
-export interface PortfolioDraft {
-  id: string | null;
-  title: string;
-  introduction: string;
-  mode: PortfolioPreviewMode;
-  includePlan: boolean;
-  selectedCourseIds: string[];
-  projects: PortfolioProject[];
-}
-type ServerItem = {
-  kind?: "project" | "course" | "plan";
-  id?: string;
-  courseId?: string;
-  title: string;
-  description?: string;
-  link?: string;
-  selected?: boolean;
+  startedOn: string | null;
+  endedOn: string | null;
+  role: string | null;
+  teamSize: string | null;
+  achievedOn: string | null;
+  organization: string | null;
+  awardRank: string | null;
+  relatedProjectId: string | null;
+  description: string | null;
+  link: string | null;
+  entryTitle: string | null;
+  certNumber: string | null;
+  expiresOn: string | null;
+  photos: ApiFile[];
+  attachments: ApiFile[];
 };
-type ServerPortfolio = {
-  id: string;
-  title: string;
-  intro: string | null;
-  purpose: PortfolioPreviewMode;
-  items: ServerItem[];
-  roadmapId: string | null;
+type Me = {
+  email: string;
+  profile: { name: string; majorId: string; admissionYear: number; currentGrade: number | null } | null;
 };
 
-const EMPTY: PortfolioDraft = {
-  id: null,
-  title: "나의 포트폴리오",
-  introduction: "",
-  mode: "counseling",
-  includePlan: true,
-  selectedCourseIds: [],
-  projects: [],
+export type Student = {
+  name: string;
+  email: string;
+  school: string;
+  major: string;
+  grade: number;
+  admissionYear: number;
+  currentTerm: string;
+  job: string;
+};
+export type Term = { id: string; year: number; label: string; subtitle: string };
+export type PortfolioState = {
+  status: "idle" | "loading" | "ready" | "error";
+  error: string;
+  needsProfile: boolean;
+  items: Activity[];
+  student: Student;
+  terms: Term[];
+  jobs: { id: string; name: string }[];
 };
 
-type State = { status: "idle" | "loading" | "ready" | "error"; draft: PortfolioDraft; error?: string };
-let state: State = { status: "idle", draft: EMPTY };
-const listeners = new Set<() => void>();
-function set(next: State) {
-  state = next;
-  listeners.forEach((l) => l());
+/** 오늘 기준 학기(3~8월 1학기, 9~2월 2학기. 1·2월은 전년도 2학기). 한국 시간 기준. */
+export function currentTerm(now = new Date()) {
+  const kst = new Date(now.getTime() + 9 * 3600_000);
+  const y = kst.getUTCFullYear(),
+    m = kst.getUTCMonth() + 1;
+  return m >= 3 && m <= 8 ? `${y}-1` : m >= 9 ? `${y}-2` : `${y - 1}-2`;
 }
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-const SERVER_STATE: State = { status: "idle", draft: EMPTY };
 
-function fromServer(p: ServerPortfolio): PortfolioDraft {
-  const items = Array.isArray(p.items) ? p.items : [];
+function termInfo(id: string, admissionYear: number): Term {
+  const [year, semester] = id.split("-").map(Number);
+  const grade = year - admissionYear + 1;
   return {
-    id: p.id,
-    title: p.title,
-    introduction: p.intro ?? "",
-    mode: p.purpose,
-    includePlan: items.find((i) => i.kind === "plan")?.selected ?? true,
-    selectedCourseIds: items.filter((i) => i.kind === "course" && i.courseId && i.selected !== false).map((i) => i.courseId!),
-    projects: items
-      .filter((i) => !i.kind || i.kind === "project")
-      .map((i, index) => ({
-        id: i.id ?? `project-${index}`,
-        title: i.title,
-        description: i.description ?? "",
-        link: i.link ?? "",
-        selected: i.selected !== false,
-      })),
+    id,
+    year,
+    label: grade >= 1 && grade <= 6 ? `${grade}학년 ${semester}학기` : `${year}년 ${semester}학기`,
+    subtitle: `${year}년 ${semester}학기`,
   };
 }
 
-/** 첫 사용 때 서버에서 내 포트폴리오(첫 번째)를 불러온다. */
-export function loadPortfolio(force = false) {
-  if (!force && (state.status === "loading" || state.status === "ready")) return;
-  set({ ...state, status: "loading", error: undefined });
-  api<{ items: ServerPortfolio[] }>("/api/portfolios").then(
-    (data) => set({ status: "ready", draft: data.items[0] ? fromServer(data.items[0]) : EMPTY }),
-    (e: { status?: number; message?: string }) =>
-      set({
-        ...state,
-        status: "error",
-        error: e?.status === 401 ? "로그인이 필요합니다." : (e?.message ?? "포트폴리오를 불러오지 못했습니다."),
-      }),
-  );
+/** 1학년 1학기 ~ 4학년 2학기 + 그 밖의 학기에 기록이 있으면 그 학기도 */
+function buildTerms(admissionYear: number, items: Activity[]) {
+  const ids = new Set<string>();
+  for (let g = 0; g < 4; g++) for (const s of [1, 2]) ids.add(`${admissionYear + g}-${s}`);
+  for (const a of items) if (/^\d{4}-[12]$/.test(a.term)) ids.add(a.term);
+  return [...ids].sort().map((id) => termInfo(id, admissionYear));
 }
 
-export function usePortfolioState() {
-  return useSyncExternalStore(subscribe, () => state, () => SERVER_STATE);
+const now = currentTerm();
+const emptyStudent: Student = {
+  name: "",
+  email: "",
+  school: "한성대학교",
+  major: "컴퓨터공학부",
+  grade: 1,
+  admissionYear: Number(now.slice(0, 4)),
+  currentTerm: now,
+  job: "",
+};
+const initial: PortfolioState = {
+  status: "idle",
+  error: "",
+  needsProfile: false,
+  items: [],
+  student: emptyStudent,
+  terms: buildTerms(emptyStudent.admissionYear, []),
+  jobs: [],
+};
+let state = initial;
+const listeners = new Set<() => void>();
+function set(next: Partial<PortfolioState>) {
+  state = { ...state, ...next };
+  listeners.forEach((fn) => fn());
 }
-export function usePortfolio() {
-  return usePortfolioState().draft;
-}
-export function updatePortfolio(update: (current: PortfolioDraft) => PortfolioDraft) {
-  set({ ...state, draft: update(state.draft) });
-}
-
-/** 서버에 저장한다. courses: 이수 완료 교과(이름·학점), plan: 학업 계획 요약 문장. */
-export async function savePortfolio(context: {
-  roadmapId: string | null;
-  courses: { courseId: string; name: string; credits: number }[];
-  planSummary: string;
-}) {
-  const draft = state.draft;
-  const items: ServerItem[] = [
-    {
-      kind: "plan",
-      title: "진로 목표와 학업 계획",
-      description: context.planSummary,
-      selected: draft.includePlan,
-    },
-    ...context.courses.map((c) => ({
-      kind: "course" as const,
-      courseId: c.courseId,
-      title: c.name,
-      description: `이수 완료 교과 · ${c.credits}학점`,
-      selected: draft.selectedCourseIds.includes(c.courseId),
-    })),
-    ...draft.projects.map((p) => ({
-      kind: "project" as const,
-      id: p.id,
-      title: p.title,
-      description: p.description || undefined,
-      link: p.link.trim() || undefined,
-      selected: p.selected,
-    })),
-  ];
-  const body = {
-    title: draft.title.trim(),
-    intro: draft.introduction || null,
-    purpose: draft.mode,
-    items,
-    roadmapId: context.roadmapId,
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
   };
-  const saved = draft.id
-    ? await api<ServerPortfolio>(`/api/portfolios/${draft.id}`, { method: "PATCH", body })
-    : await api<ServerPortfolio>("/api/portfolios", { method: "POST", body });
-  set({ status: "ready", draft: { ...fromServer(saved), mode: draft.mode } });
-  return saved.id;
 }
 
-export function safeProjectUrl(raw: string): string | null {
-  if (!raw.trim()) return "";
+function fromApi(x: ApiActivity, fallbackTerm: string): Activity {
+  const file = x.attachments[0];
+  return {
+    id: x.id,
+    kind: x.kind,
+    term: x.term ?? fallbackTerm,
+    title: x.title,
+    date: (x.kind === "project" ? x.startedOn : x.achievedOn) ?? "",
+    end: x.endedOn ?? undefined,
+    role: x.role ?? undefined,
+    team: x.teamSize ?? undefined,
+    photos: x.photos.map((p) => ({ caption: p.caption ?? "", src: p.url ?? undefined, path: p.path })),
+    file: file ? { name: file.name ?? "첨부파일", src: file.url ?? undefined, path: file.path } : undefined,
+    organizer: x.organization ?? undefined,
+    prize: x.awardRank ?? undefined,
+    projectId: x.relatedProjectId ?? undefined,
+    entry: x.entryTitle ?? undefined,
+    expires: x.expiresOn ?? undefined,
+    number: x.certNumber ?? undefined,
+    description: x.description ?? undefined,
+    link: x.link ?? undefined,
+    selected: true,
+  };
+}
+
+const blank = (v?: string) => v?.trim() || null;
+function toApi(a: Activity) {
+  const common = { term: a.term, title: a.title.trim(), description: blank(a.description), link: blank(a.link) };
+  if (a.kind === "project") {
+    return { ...common, startedOn: a.date || null, endedOn: a.end || null, role: blank(a.role), teamSize: blank(a.team) };
+  }
+  if (a.kind === "award") {
+    return {
+      ...common,
+      achievedOn: a.date || null,
+      awardRank: blank(a.prize),
+      organization: blank(a.organizer),
+      teamSize: blank(a.team),
+      relatedProjectId: a.projectId || null,
+      entryTitle: a.projectId ? null : blank(a.entry),
+    };
+  }
+  return {
+    ...common,
+    achievedOn: a.date || null,
+    organization: blank(a.organizer),
+    expiresOn: a.expires || null,
+    certNumber: blank(a.number),
+  };
+}
+
+export async function loadPortfolio() {
+  set({ status: "loading", error: "" });
   try {
-    const url = new URL(raw.trim());
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
+    const [me, list, roadmaps, jobs] = await Promise.all([
+      api<Me>("/api/me"),
+      api<{ items: ApiActivity[] }>("/api/activities"),
+      api<{ items: { jobId: string | null }[] }>("/api/roadmaps"),
+      api<{ items: { id: string; name: string }[] }>("/api/jobs"),
+    ]);
+    const p = me.profile;
+    const admissionYear = p?.admissionYear ?? emptyStudent.admissionYear;
+    const termYear = Number(now.slice(0, 4));
+    const student: Student = {
+      ...emptyStudent,
+      name: p?.name ?? "",
+      email: me.email,
+      major: majors.find((m) => m.id === p?.majorId)?.label ?? emptyStudent.major,
+      grade: p?.currentGrade ?? Math.min(4, Math.max(1, termYear - admissionYear + 1)),
+      admissionYear,
+      job: jobs.items.find((j) => j.id === roadmaps.items[0]?.jobId)?.name ?? "",
+    };
+    const items = list.items.map((x) => fromApi(x, now));
+    set({
+      status: "ready",
+      needsProfile: !p,
+      items,
+      student,
+      terms: buildTerms(admissionYear, items),
+      jobs: jobs.items.map(({ id, name }) => ({ id, name })),
+    });
+  } catch (e) {
+    set({ status: "error", error: toApiError(e).message });
   }
 }
-export function portfolioError(draft: PortfolioDraft): string | null {
-  if (!draft.title.trim()) return "포트폴리오 제목을 입력해 주세요.";
-  if (draft.projects.some((project) => safeProjectUrl(project.link) === null))
-    return "결과물 링크는 https:// 또는 http://로 시작하는 올바른 주소로 입력해 주세요.";
-  return null;
+
+async function reloadItems() {
+  const list = await api<{ items: ApiActivity[] }>("/api/activities");
+  const items = list.items.map((x) => fromApi(x, now));
+  set({ items, terms: buildTerms(state.student.admissionYear, items) });
+}
+
+/** data: URL(화면에서 읽은 파일)을 Blob 으로 바꾼다. */
+function dataUrlBlob(src: string) {
+  const match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(src);
+  if (!match) throw new ApiError(0, "invalid_input", "파일을 읽을 수 없습니다. 다시 선택해 주세요.");
+  const bytes = match[2]
+    ? Uint8Array.from(atob(match[3]), (c) => c.charCodeAt(0))
+    : new TextEncoder().encode(decodeURIComponent(match[3]));
+  return new Blob([bytes], { type: match[1] ?? "application/octet-stream" });
+}
+
+async function upload(id: string, type: "photo" | "attachment", src: string, name: string, caption = "") {
+  const form = new FormData();
+  form.set("type", type);
+  form.set("file", dataUrlBlob(src), name);
+  if (type === "photo" && caption.trim()) form.set("caption", caption.trim().slice(0, 100));
+  let response: Response;
+  try {
+    response = await fetch(`/api/activities/${id}/files`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(60000),
+    });
+  } catch (e) {
+    throw toApiError(e);
+  }
+  if (!response.ok) {
+    const e = (await response.json().catch(() => null))?.error;
+    throw new ApiError(response.status, e?.code ?? "internal", e?.message ?? "파일을 올리지 못했습니다.");
+  }
+}
+
+const removeFile = (id: string, path: string) =>
+  api(`/api/activities/${id}/files?path=${encodeURIComponent(path)}`, { method: "DELETE" });
+
+/** 활동 저장(추가·수정) + 사진·첨부 반영 + 프로젝트면 연결할 수상 갱신. 끝나면 목록을 다시 불러온다. */
+export async function saveActivity(a: Activity, awardIds: string[]) {
+  const before = state.items.find((x) => x.id === a.id);
+  try {
+    const saved = before
+      ? await api<ApiActivity>(`/api/activities/${a.id}`, { method: "PATCH", body: toApi(a) })
+      : await api<ApiActivity>("/api/activities", { method: "POST", body: { kind: a.kind, ...toApi(a) } });
+    const id = saved.id;
+
+    // 사진: 빠진 것 삭제 → 설명 바뀐 것 수정 → 새 사진 올리기
+    const photos = a.photos ?? [];
+    const kept = new Map(photos.filter((p) => p.path).map((p) => [p.path!, p.caption]));
+    for (const p of before?.photos ?? []) if (p.path && !kept.has(p.path)) await removeFile(id, p.path);
+    const captions = Object.fromEntries(
+      (before?.photos ?? [])
+        .filter((p) => p.path && kept.has(p.path) && kept.get(p.path) !== p.caption)
+        .map((p) => [p.path!, (kept.get(p.path!) ?? "").slice(0, 100)]),
+    );
+    if (Object.keys(captions).length) {
+      await api(`/api/activities/${id}`, { method: "PATCH", body: { photoCaptions: captions } });
+    }
+    for (const p of photos) if (!p.path && p.src) await upload(id, "photo", p.src, p.caption || "photo", p.caption);
+
+    // 첨부파일(화면은 1개만 다룬다)
+    if (before?.file?.path && a.file?.path !== before.file.path) await removeFile(id, before.file.path);
+    if (a.file && !a.file.path && a.file.src) await upload(id, "attachment", a.file.src, a.file.name);
+
+    // 프로젝트에 연결할 수상
+    if (a.kind === "project") {
+      for (const x of state.items.filter((i) => i.kind === "award")) {
+        const want = awardIds.includes(x.id);
+        if (want && x.projectId !== id) {
+          await api(`/api/activities/${x.id}`, { method: "PATCH", body: { relatedProjectId: id, entryTitle: null } });
+        } else if (!want && x.projectId === id) {
+          await api(`/api/activities/${x.id}`, { method: "PATCH", body: { relatedProjectId: null } });
+        }
+      }
+    }
+    return id;
+  } finally {
+    await reloadItems().catch(() => undefined);
+  }
+}
+
+export async function removeActivity(id: string) {
+  await api(`/api/activities/${id}`, { method: "DELETE" });
+  await reloadItems().catch(() => undefined);
+}
+
+export function getPortfolio() {
+  return state;
+}
+
+/** refresh: 화면 진입 시 서버에서 다시 불러온다(페이지 최상위 컴포넌트에서만 true). */
+export function usePortfolio(refresh = false) {
+  const snapshot = useSyncExternalStore(subscribe, getPortfolio, () => initial);
+  useEffect(() => {
+    if (state.status !== "loading" && (refresh || state.status === "idle")) void loadPortfolio();
+  }, [refresh]);
+  return snapshot;
+}
+
+/** 기존 화면 코드 호환: 활동 목록만 */
+export function useActivities() {
+  return usePortfolio().items;
 }

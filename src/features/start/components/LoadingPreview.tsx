@@ -4,47 +4,56 @@ import { useState } from "react";
 import { StartHeader } from "@/components/layout/StartHeader";
 import { BugiLoading } from "@/components/loading/BugiLoading";
 import {
-  BUGI_LOADING_VARIANTS,
-  type BugiLoadingVariant,
-} from "@/components/loading/loading-variants";
+  RESULT_REVEAL_MIN_MS,
+  RESULT_REVEALS,
+  type ResultRevealKind,
+} from "@/components/loading/result-reveal-config";
 import { Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 
 export function LoadingPreview({
-  initialVariant,
+  initialResult,
 }: {
-  initialVariant: BugiLoadingVariant;
+  initialResult: ResultRevealKind;
 }) {
-  const [variant, setVariant] = useState(initialVariant);
+  const [result, setResult] = useState(initialResult);
   const [paused, setPaused] = useState(false);
+  const stage = RESULT_REVEALS[result];
   return (
     <div className="advisor-root entry-root">
       <StartHeader variant="entry" locationLabel="부기 로딩 미리보기" />
       <main className="bugi-loading-preview">
         <header className="bugi-loading-preview-heading">
-          <p className="entry-eyebrow">상황별 로딩 애니메이션</p>
+          <p className="entry-eyebrow">결과 화면 로딩 애니메이션</p>
           <h1>부기와 함께 기다려요</h1>
-          <p>다섯 가지 상황에서 부기가 어떻게 움직이는지 살펴보세요.</p>
+          <p>
+            진로 로드맵과 최종 포트폴리오를 열 때 최소{" "}
+            {RESULT_REVEAL_MIN_MS / 1000}초 동안 부기를 만나요.
+          </p>
         </header>
         <div
           className="bugi-loading-options"
           role="group"
-          aria-label="로딩 상황"
+          aria-label="결과 화면"
         >
-          {(Object.keys(BUGI_LOADING_VARIANTS) as BugiLoadingVariant[]).map(
-            (key) => (
-              <Button
-                key={key}
-                variant={key === variant ? "primary" : "secondary"}
-                aria-pressed={key === variant}
-                onClick={() => setVariant(key)}
-              >
-                {BUGI_LOADING_VARIANTS[key].label}
-              </Button>
-            ),
-          )}
+          {(Object.keys(RESULT_REVEALS) as ResultRevealKind[]).map((key) => (
+            <Button
+              key={key}
+              variant={key === result ? "primary" : "secondary"}
+              aria-pressed={key === result}
+              onClick={() => setResult(key)}
+            >
+              {RESULT_REVEALS[key].label}
+            </Button>
+          ))}
         </div>
-        <BugiLoading key={variant} variant={variant} paused={paused} />
+        <BugiLoading
+          key={result}
+          variant={stage.variant}
+          title={stage.title}
+          description={stage.description}
+          paused={paused}
+        />
         <div className="bugi-loading-preview-controls">
           <Button
             variant="secondary"
@@ -53,6 +62,7 @@ export function LoadingPreview({
           >
             {paused ? "애니메이션 재생" : "애니메이션 일시 정지"}
           </Button>
+          <ButtonLink href={stage.href}>실제 결과 화면 보기</ButtonLink>
           <ButtonLink href={ROUTES.STATUS_PREVIEW}>테스트 목록으로</ButtonLink>
         </div>
         <p className="entry-preview-note">

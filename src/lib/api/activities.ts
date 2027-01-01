@@ -18,7 +18,8 @@ export const ATTACHMENT_TYPES: Record<string, string> = { ...PHOTO_TYPES, "appli
 
 export const activityFields = `id, kind, term, title, startedOn:started_on, endedOn:ended_on, role, teamSize:team_size,
   achievedOn:achieved_on, organization, awardRank:award_rank, awardType:award_type, relatedProjectId:related_project_id,
-  description, link, photos, attachments, createdAt:created_at, updatedAt:updated_at`;
+  description, link, entryTitle:entry_title, certNumber:cert_number, expiresOn:expires_on,
+  photos, attachments, createdAt:created_at, updatedAt:updated_at`;
 
 type Row = { photos: FileRef[]; attachments: FileRef[]; [key: string]: unknown };
 
@@ -66,7 +67,7 @@ export function toColumns(body: Record<string, unknown>, creating: boolean): Rec
     }
     out.term = term || null;
   }
-  for (const [key, column] of [["startedOn", "started_on"], ["endedOn", "ended_on"], ["achievedOn", "achieved_on"]] as const) {
+  for (const [key, column] of [["startedOn", "started_on"], ["endedOn", "ended_on"], ["achievedOn", "achieved_on"], ["expiresOn", "expires_on"]] as const) {
     if (!has(key)) continue;
     const v = body[key] ?? null;
     if (v !== null && v !== "" && (typeof v !== "string" || !DATE.test(v) || Number.isNaN(Date.parse(v)))) {
@@ -80,6 +81,8 @@ export function toColumns(body: Record<string, unknown>, creating: boolean): Rec
     ["organization", "organization", 100, "기관"],
     ["awardRank", "award_rank", 100, "상명·등급"],
     ["description", "description", 5000, "내용"],
+    ["entryTitle", "entry_title", 100, "출품작 이름"],
+    ["certNumber", "cert_number", 100, "자격번호"],
   ];
   for (const [key, column, max, label] of texts) {
     if (!has(key)) continue;
@@ -111,6 +114,9 @@ export function toColumns(body: Record<string, unknown>, creating: boolean): Rec
   }
   if (out.started_on && out.ended_on && String(out.ended_on) < String(out.started_on)) {
     return invalid("종료일은 시작일보다 빠를 수 없습니다.");
+  }
+  if (out.achieved_on && out.expires_on && String(out.expires_on) < String(out.achieved_on)) {
+    return invalid("유효 기간은 취득일보다 빠를 수 없습니다.");
   }
   return out;
 }
