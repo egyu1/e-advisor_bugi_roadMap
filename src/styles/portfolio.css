@@ -8,10 +8,15 @@
 }
 .pf .advisor-page-heading {
   min-height: 138px;
-  padding: 24px 27.5% 24px 32px;
+  padding: 24px min(27.5%, 330px) 24px 32px;
   background:
-    linear-gradient(90deg, #edfaff 0%, #c2ebff 75%, transparent 83%),
-    url("/images/figma/onboarding-campus.png") right 32.12% / 54.05% 294.12%
+    linear-gradient(
+      90deg,
+      #edfaff 0%,
+      #c2ebff max(75%, 100% - 300px),
+      transparent max(83%, 100% - 204px)
+    ),
+    url("/images/figma/onboarding-campus.png") right 32.12% / 649px auto
       no-repeat;
 }
 .pf .advisor-campus {
@@ -386,11 +391,6 @@ body:has(.pf dialog[open]) {
   .pf .advisor-button {
     padding: 7px 11px;
   }
-  .pf .advisor-page-heading {
-    background-size:
-      auto,
-      649px 406px;
-  }
 }
 @media (max-width: 800px) {
   .pf-side {
@@ -409,7 +409,7 @@ body:has(.pf dialog[open]) {
       url("/images/figma/onboarding-campus.png");
     background-size:
       auto,
-      425px 266px;
+      425px auto;
     background-position:
       center,
       right top -53px;
@@ -474,7 +474,12 @@ body:has(.pf dialog[open]) {
     gap: 16px;
     padding: 20px min(37.21cqw, 256px) 26px 32px;
     background-image:
-      linear-gradient(90deg, #edfaff, #c2ebff 64%, transparent 76%),
+      linear-gradient(
+        90deg,
+        #edfaff,
+        #c2ebff max(64%, 100% - 248px),
+        transparent max(76%, 100% - 165px)
+      ),
       url("/images/figma/onboarding-campus.png");
     background-size:
       auto,
