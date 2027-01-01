@@ -6,7 +6,7 @@
 - 디자인: [Figma Page 1](https://www.figma.com/design/QLXVSbIrPo8sMdfkDAuc4n?node-id=0-1)의 최종 디자인·프로토타입 16종
 - 화면 흐름: [프로토타입 · 진로로드맵](https://www.figma.com/design/QLXVSbIrPo8sMdfkDAuc4n?node-id=15-81)
 - 담당 화면: 로그인, 01 진로와 학업 조건, 02 내 진로로드맵, 03 과목 검색과 추천, 05 선배 로드맵, 06 공개 설정, 07 이수 현황
-- 메뉴 이동 시 디자인이 달라지는 문제를 해결하기 위해 08 포트폴리오 편집과 09 상담용·취업용 미리보기도 같은 최종 디자인으로 구현했다.
+- 포트폴리오는 [포폴 화면](https://www.figma.com/design/QLXVSbIrPo8sMdfkDAuc4n?node-id=185-900)을 기준으로 한다.
 - 시작·인증·초기 진로 탐색: 같은 Figma 파일의 [부기로드맵 V2 · 가입부터 졸업까지](https://www.figma.com/design/QLXVSbIrPo8sMdfkDAuc4n?node-id=103-320) 시안. 시작·로그인·회원가입·이메일 확인·인증 완료·내 정보·트랙 탐색/추천·직무 탐색·상태 미리보기를 반영했다.
 - 연결된 Notion 검색에서는 `부기로드맵`, `e-Advisor` 결과가 없어 Notion 명세는 확인하지 못했다. 추후 해당 페이지 링크로 대조해야 한다.
 
@@ -36,8 +36,8 @@ npm run dev
 | `/roadmap/share` | 공개 범위·항목 변경, 미리보기, 저장·취소 |
 | `/roadmap/progress` | 학기·과목·이수 상태 선택, 저장, 학점 요약·진행률 반영 |
 | `/login` | 필수 입력 검증, 비밀번호 표시, 로그인 API 요청, 오류 표시 |
-| `/portfolio` | 공통 헤더·캠퍼스 배너, 기본 정보 편집, 완료 교과·프로젝트 선택, 링크 검증, 초안 저장 |
-| `/portfolio/preview` | 상담용·취업용 배치 전환, 편집 내용 반영, 브라우저 인쇄로 PDF 저장 |
+| `/portfolio` | 학기별 활동, 유형 필터, 상세 사이드 패널, 활동 관리와 수상 연결 |
+| `/portfolio/preview` | 공고 기반 또는 직접 선택, 목업 추천, 초안 편집과 A4 인쇄 |
 
 회의 피드백에 따라 `/roadmap`과 `/portfolio/preview` 결과 진입에만 부기 애니메이션을 최소 1.8초 표시한다. 일반 화면과 인증 요청에는 기본 로딩만 사용한다. 재생 시간과 적용 범위는 `docs/loading-animations.md`에서 확인한다.
 
@@ -53,7 +53,7 @@ npm run dev
 
 공개 설정은 로컬 미리보기만 바꾸며 게시하지 않는다. 실제 공개 API가 없으므로 공개 링크 복사 버튼은 안내와 함께 비활성화했다. 선배 로드맵 목록도 시안의 예시다.
 
-비교과 추천 화면은 로드맵과 동일한 `AdvisorShell`과 공통 카드·버튼을 사용한다. 추천·상세 영역은 준비 안내를 표시하며, 계획 영역은 로드맵 저장소의 실제 예시 계획과 연결했다. 실제 비교과 조회·추천·학기별 추가 기능은 아직 연결하지 않았다. 포트폴리오 편집과 미리보기도 같은 레이아웃을 사용하며 상담용에는 학업 계획을, 취업용에는 프로젝트를 먼저 표시한다. 포트폴리오 초안은 별도 `localStorage` 키 `bugi-portfolio-prototype-v1`에 저장한다. 완료 교과와 대표 로드맵은 기존 로드맵의 예시 상태를 참조한다. 결과물 링크는 HTTP/HTTPS 주소만 허용한다.
+비교과 추천 화면은 로드맵과 동일한 `AdvisorShell`과 공통 카드·버튼을 사용한다. 추천·상세 영역은 준비 안내를 표시하며, 계획 영역은 로드맵 저장소의 실제 예시 계획과 연결했다. 실제 비교과 조회·추천·학기별 추가 기능은 아직 연결하지 않았다. 포트폴리오는 전용 목업을 사용한다. 활동과 사진, 첨부파일은 현재 브라우저의 `bugi-portfolio-activities-v1`에 저장한다. 파일당 2MB 및 브라우저 저장 한도가 적용된다. 기존 상담용 초안은 별도 키에 남는다. 공고 추천은 입력한 키워드와 예시 데이터를 사용하며 외부 공고나 AI 서비스를 호출하지 않는다. 내보내기 단계의 편집은 새로고침하면 초기화된다.
 
 포트폴리오의 PDF 내보내기는 브라우저 인쇄 창을 열며, 사용자가 PDF 저장을 선택한다. 인쇄 시 헤더·배너·버튼을 숨기고 문서만 출력한다. 서버 PDF 생성과 온라인 공유는 구현하지 않았다. 상태 테스트의 PDF 오류는 Figma 시연 화면이다. 공통 `AppHeader`에는 `variant="advisor"`, `StartHeader`에는 `variant="entry"`를 추가해 담당 화면의 디자인을 적용하고 기존 페이지의 기본 헤더는 보존했다.
 
@@ -64,11 +64,11 @@ npm run dev
 - `src/components/ui/`: 카드·버튼·입력·선택·진행 막대 등 공통 UI 컴포넌트와 `index.ts` 진입점
 - `src/styles/advisor.css`: Figma 팔레트·간격·반응형 스타일
 - `src/styles/onboarding.css`: 시작·인증 시안의 485px 이미지·515px 본문·버튼·반응형 스타일
-- `src/styles/portfolio.css`: 포트폴리오 편집·미리보기 배치와 문서 인쇄 스타일
+- `src/styles/portfolio.css`, `src/styles/portfolio-export.css`: 포트폴리오 편집·미리보기 배치와 문서 인쇄 스타일
 - `src/features/{career,roadmap,senior,auth}/components/`: 도메인별 화면
 - `src/features/roadmap/model/prototype-data.ts`: 예시 데이터·타입·학점 집계
 - `src/features/roadmap/model/prototype-store.ts`: 화면 간 상태·브라우저 저장
-- `src/features/portfolio/{components,model}/`: 포트폴리오 편집·미리보기와 별도 초안 저장소
+- `src/features/portfolio/{components,model}/`: 포트폴리오 활동 관리, 내보내기와 활동 저장소
 - `public/images/figma/`: Figma에서 받은 원본 캠퍼스·부기 이미지. 임시 Figma URL은 런타임에서 사용하지 않는다.
 
 실제 연동 시 예시 데이터/저장소를 API 계층으로 교체하고 화면 컴포넌트와 공통 UI를 재사용한다.
@@ -87,5 +87,5 @@ npm run dev
 - 1440px 브라우저에서 시작 시안의 이미지 영역 `x=170, y=120, width=485, height=720` 확인(가운데 배치된 1200px 캔버스 기준)
 - 초기 화면 이동, 가입 비밀번호 길이 검증, 인증 미리보기와 실제 인증 메일 대기 경로 구분, 인증 오류 복귀 경로 확인
 - 로드맵 → 포트폴리오 이동 전후 공통 헤더 높이·배경·브랜드 색상과 활성 메뉴 확인
-- 포트폴리오 편집·상담용·취업용 미리보기, 모바일 배치, 선택한 기록 반영과 초안 저장·복원 확인
+- 활동 필터, 오른쪽 상세 패널, 프로젝트·수상 연결, 모바일 배치와 활동 저장·복원 확인
 - 포트폴리오 링크 검증, 프로젝트 추가, 인쇄 버튼과 인쇄용 문서 표시 확인

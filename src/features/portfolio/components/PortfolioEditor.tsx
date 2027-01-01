@@ -1,325 +1,310 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import {
-  Button,
-  Card,
-  Checkbox,
-  EmptyState,
-  Field,
-  Notice,
-} from "@/components/ui";
-import { ROUTES } from "@/constants/routes";
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
-import { courseById } from "@/features/roadmap/model/prototype-data";
-import {
-  portfolioError,
-  safeProjectUrl,
-  savePortfolio,
-  updatePortfolio,
-  usePortfolio,
-} from "../model/portfolio-store";
+import { splitPortfolio, validationError } from "../model/portfolio-api";
 
+import { persist, useActivities } from "../model/portfolio-store";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { Button, ButtonLink, ConfirmDialog } from "@/components/ui";
+import { ROUTES } from "@/constants/routes";
+import { PortfolioShell } from "./PortfolioShell";
+import { ActivityForm } from "./ActivityForm";
+import { ActivityDetail } from "./ActivityDetail";
+import {
+  samplePortfolio,
+  student,
+  terms,
+  kinds,
+  labels,
+  type Kind,
+  type Activity,
+} from "../model/portfolio-mock";
+import {
+  entryName,
+  linked,
+  month,
+  nameOf,
+  removeActivity,
+  saveActivity,
+} from "../model/activities";
+
+type Filter = Kind | "all";
+const order: Kind[] = ["award", "certificate", "project"];
+function RecordCard({
+  item,
+  items,
+  awards,
+  open,
+  active,
+}: {
+  item: Activity;
+  items: Activity[];
+  awards: Activity[];
+  open: () => void;
+  active: boolean;
+}) {
+  const a = item,
+    award = awards[0];
+  const meta =
+    a.kind === "project"
+      ? [a.role, a.team]
+      : [a.organizer, entryName(a, items)];
+  return (
+    <button
+      type="button"
+      className={"pf-record " + a.kind}
+      aria-pressed={active}
+      onClick={open}
+    >
+      {award && (
+        <span className="pf-ribbon">
+          수상　 {nameOf(award)}{" "}
+          {awards.length > 1 ? (
+            <b>외 {awards.length - 1}건</b>
+          ) : (
+            <time>{month(award.date)}</time>
+          )}
+        </span>
+      )}
+      <span className="pf-between">
+        <b>{labels[a.kind]}</b>
+        <time>
+          {month(a.date)}
+          {a.end &&
+            " – " +
+              (a.end.slice(0, 4) === a.date.slice(0, 4)
+                ? a.end.slice(5, 7)
+                : month(a.end))}
+        </time>
+      </span>
+      <span className={award ? "pf-between" : ""}>
+        <strong>{nameOf(a)}</strong>
+        <small>{meta.filter(Boolean).join(" · ")}</small>
+      </span>
+    </button>
+  );
+}
 export function PortfolioEditor() {
-  const router = useRouter();
-  const roadmap = usePrototype();
-  const draft = usePortfolio();
-  const completed = roadmap.semesters
-    .flatMap((s) => s.courses)
-    .filter((course) => course.status === "completed");
-  const [message, setMessage] = useState("");
+  const items = useActivities();
+  const board = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState({ position: 0, limit: 0, width: 100 });
+  useEffect(() => {
+    const el = board.current!;
+    function sync() {
+      const limit = el.scrollWidth - el.clientWidth;
+      setScroll({
+        position: Math.round(el.scrollLeft),
+        limit,
+        width:
+          (100 *
+            (el.clientWidth -
+              parseFloat(getComputedStyle(el).paddingInlineStart) * 2)) /
+          el.scrollWidth,
+      });
+    }
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    el.addEventListener("scroll", sync);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", sync);
+    };
+  }, []);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [focus, setFocus] = useState("");
+  const [form, setForm] = useState<Activity>();
+  const [target, setTarget] = useState<Activity>();
   const [error, setError] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [projectTitle, setProjectTitle] = useState("");
-  const [projectDescription, setProjectDescription] = useState("");
-  const [projectLink, setProjectLink] = useState("");
-  function preview(career = false) {
-    const invalid = portfolioError(draft);
+  const closePanel = useCallback(() => setFocus(""), []);
+  const detail = items.find((a) => a.id === focus);
+  function add(term = student.currentTerm, projectId?: string) {
+    setError("");
+    setForm({
+      id: "",
+      term,
+      title: "",
+      date: "",
+      kind: projectId ? "award" : filter === "all" ? "project" : filter,
+      projectId,
+    });
+  }
+  function commit(next: Activity[]) {
+    const invalid = validationError(
+      splitPortfolio(samplePortfolio, next).portfolio,
+    );
     if (invalid) {
       setError(invalid);
-      return;
+      return false;
     }
-    if (career) updatePortfolio((current) => ({ ...current, mode: "career" }));
-    router.push(ROUTES.PORTFOLIO_PREVIEW);
-  }
-  function save() {
-    const invalid = portfolioError(draft);
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    if (!savePortfolio()) {
-      setError("초안을 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.");
-      return;
+    if (!persist(next)) {
+      setError(
+        "저장 공간이 부족하거나 차단되었습니다. 파일 크기와 브라우저 설정을 확인해 주세요.",
+      );
+      return false;
     }
     setError("");
-    setMessage("포트폴리오 초안을 이 브라우저에 저장했습니다.");
-  }
-  function addProject(event: FormEvent) {
-    event.preventDefault();
-    if (!projectTitle.trim()) return;
-    if (safeProjectUrl(projectLink) === null) {
-      setError(
-        "추가할 결과물 링크를 확인해 주세요. http:// 또는 https:// 주소를 입력해 주세요.",
-      );
-      return;
-    }
-    if (draft.projects.length >= 20) {
-      setError(
-        "미리보기에서는 프로젝트·활동을 최대 20개까지 추가할 수 있습니다.",
-      );
-      return;
-    }
-    updatePortfolio((current) => ({
-      ...current,
-      projects: [
-        ...current.projects,
-        {
-          // Draft identifiers also work in local HTTP previews without randomUUID.
-          id:
-            globalThis.crypto?.randomUUID?.() ??
-            `project-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          title: projectTitle.trim(),
-          description: projectDescription.trim(),
-          link: projectLink.trim(),
-          selected: true,
-        },
-      ],
-    }));
-    setAdding(false);
-    setProjectTitle("");
-    setProjectDescription("");
-    setProjectLink("");
-    setError("");
+    setTarget(undefined);
+    setForm(undefined);
+    return true;
   }
   return (
-    <AdvisorShell
+    <PortfolioShell
       title="내 포트폴리오"
-      description="대표 로드맵과 완료한 과목·활동을 골라 포트폴리오에 담습니다."
-      season="fall"
-      pose={16}
-      activeHref={ROUTES.PORTFOLIO}
-      actions={<Button onClick={() => preview()}>미리보기</Button>}
+      description={
+        student.job + "　/　" + terms[0].year + " – " + terms.at(-1)?.year
+      }
+      actions={
+        <>
+          <Button variant="secondary" onClick={() => add()}>
+            ＋ 활동 추가
+          </Button>
+          <ButtonLink variant="primary" href={ROUTES.PORTFOLIO_PREVIEW}>
+            포트폴리오 내보내기
+          </ButtonLink>
+        </>
+      }
     >
-      {error ? (
-        <Notice error>{error}</Notice>
-      ) : (
-        message && <Notice>{message}</Notice>
-      )}
-      <div className="advisor-grid portfolio-editor-grid">
-        <Card title="포트폴리오 기본 정보">
-          <Field label="제목" htmlFor="portfolio-title">
-            <input
-              id="portfolio-title"
-              className="advisor-input"
-              maxLength={100}
-              value={draft.title}
-              onChange={(e) =>
-                updatePortfolio((current) => ({
-                  ...current,
-                  title: e.target.value,
-                }))
-              }
-            />
-          </Field>
-          <Field label="대표 로드맵" htmlFor="portfolio-roadmap">
-            <input
-              id="portfolio-roadmap"
-              className="advisor-input"
-              value={roadmap.title}
-              readOnly
-            />
-          </Field>
-          <Field label="소개" htmlFor="portfolio-introduction">
-            <input
-              id="portfolio-introduction"
-              className="advisor-input"
-              maxLength={500}
-              value={draft.introduction}
-              onChange={(e) =>
-                updatePortfolio((current) => ({
-                  ...current,
-                  introduction: e.target.value,
-                }))
-              }
-            />
-          </Field>
-          <hr className="advisor-divider" />
-          <h2 className="advisor-card-title">활용 방식</h2>
-          <div
-            className="advisor-row"
-            role="group"
-            aria-label="포트폴리오 활용 방식"
-          >
-            <button
-              className={`advisor-tab advisor-tab-soft ${draft.mode === "counseling" ? "is-active" : ""}`}
-              onClick={() =>
-                updatePortfolio((current) => ({
-                  ...current,
-                  mode: "counseling",
-                }))
-              }
-              aria-pressed={draft.mode === "counseling"}
+      <div className="pf-between pf-filters">
+        <div className="pf-row">
+          {(["all", ...kinds] as Filter[]).map((k) => (
+            <Button
+              key={k}
+              aria-pressed={filter === k}
+              variant={filter === k ? "primary" : "secondary"}
+              onClick={() => {
+                setFilter(k);
+                closePanel();
+              }}
             >
-              상담용
-            </button>
-            <button
-              className={`advisor-tab advisor-tab-soft ${draft.mode === "career" ? "is-active" : ""}`}
-              onClick={() => preview(true)}
-              aria-pressed={draft.mode === "career"}
-            >
-              취업용
-            </button>
-          </div>
-          <p className="advisor-caption">
-            상담용에는 계획과 다음 목표를, 취업용에는 완료한 경험과 결과물을
-            우선 표시합니다.
-          </p>
-          <div>
-            <Button variant="secondary" onClick={save}>
-              초안 저장
+              {k === "all" ? "전체" : labels[k]}　
+              {items.filter((a) => k === "all" || a.kind === k).length}
             </Button>
-          </div>
-        </Card>
-        <Card title="포트폴리오에 넣을 기록">
-          <h3 className="advisor-strong">로드맵·이수 내역</h3>
-          <Checkbox
-            checked={draft.includePlan}
-            onChange={(value) =>
-              updatePortfolio((current) => ({ ...current, includePlan: value }))
-            }
-          >
-            대표 로드맵 요약과 다음 학기 계획
-          </Checkbox>
-          {completed.map((entry) => (
-            <Checkbox
-              key={entry.courseId}
-              checked={draft.selectedCourseIds.includes(entry.courseId)}
-              onChange={(checked) =>
-                updatePortfolio((current) => ({
-                  ...current,
-                  selectedCourseIds: checked
-                    ? [
-                        ...new Set([
-                          ...current.selectedCourseIds,
-                          entry.courseId,
-                        ]),
-                      ]
-                    : current.selectedCourseIds.filter(
-                        (id) => id !== entry.courseId,
-                      ),
-                }))
-              }
-            >
-              <span className="advisor-success-text">
-                {courseById(entry.courseId).name} · 이수 완료
-              </span>
-            </Checkbox>
           ))}
-          {!completed.length && (
-            <EmptyState>
-              이수 완료한 과목이 없습니다. 이수 현황에서 완료 상태를 등록해
-              주세요.
-            </EmptyState>
-          )}
-          <hr className="advisor-divider" />
-          <h3 className="advisor-strong">활동과 결과물</h3>
-          {draft.projects.map((project, index) => (
-            <div className="advisor-stack advisor-stack-tight" key={project.id}>
-              <Checkbox
-                checked={project.selected}
-                onChange={(selected) =>
-                  updatePortfolio((current) => ({
-                    ...current,
-                    projects: current.projects.map((p) =>
-                      p.id === project.id ? { ...p, selected } : p,
-                    ),
-                  }))
-                }
-              >
-                {project.title}
-              </Checkbox>
-              <Field
-                label={
-                  index === 0 ? "결과물 링크" : `${project.title} 결과물 링크`
-                }
-                htmlFor={`portfolio-link-${project.id}`}
-              >
-                <input
-                  id={`portfolio-link-${project.id}`}
-                  className="advisor-input"
-                  type="url"
-                  placeholder="저장소 또는 시연 링크 입력"
-                  maxLength={2000}
-                  value={project.link}
-                  onChange={(e) =>
-                    updatePortfolio((current) => ({
-                      ...current,
-                      projects: current.projects.map((p) =>
-                        p.id === project.id
-                          ? { ...p, link: e.target.value }
-                          : p,
-                      ),
-                    }))
-                  }
-                />
-              </Field>
-            </div>
-          ))}
-          {!adding ? (
-            <div>
-              <Button variant="secondary" onClick={() => setAdding(true)}>
-                + 프로젝트 또는 활동 직접 추가
-              </Button>
-            </div>
-          ) : (
-            <form
-              className="advisor-inset advisor-stack advisor-stack-tight"
-              onSubmit={addProject}
-            >
-              <Field label="프로젝트·활동 이름" htmlFor="new-project-title">
-                <input
-                  id="new-project-title"
-                  className="advisor-input"
-                  required
-                  maxLength={100}
-                  value={projectTitle}
-                  onChange={(e) => setProjectTitle(e.target.value)}
-                />
-              </Field>
-              <Field label="설명" htmlFor="new-project-description">
-                <textarea
-                  id="new-project-description"
-                  className="advisor-input"
-                  maxLength={500}
-                  rows={2}
-                  value={projectDescription}
-                  onChange={(e) => setProjectDescription(e.target.value)}
-                />
-              </Field>
-              <Field label="결과물 링크" htmlFor="new-project-link">
-                <input
-                  id="new-project-link"
-                  className="advisor-input"
-                  type="url"
-                  maxLength={2000}
-                  placeholder="https://"
-                  value={projectLink}
-                  onChange={(e) => setProjectLink(e.target.value)}
-                />
-              </Field>
-              <div className="advisor-row">
-                <Button type="submit">추가</Button>
-                <Button variant="secondary" onClick={() => setAdding(false)}>
-                  취소
-                </Button>
-              </div>
-            </form>
-          )}
-        </Card>
+        </div>
+        <b>{terms.length}개 학기　·　좌우로 스크롤</b>
       </div>
-    </AdvisorShell>
+      <div
+        ref={board}
+        className="pf-board"
+        tabIndex={0}
+        role="region"
+        aria-label="학기별 활동"
+      >
+        {terms.map((t) => {
+          const group = items.filter(
+            (a) => a.term === t.id && (filter === "all" || a.kind === filter),
+          );
+          const combined = filter === "all";
+          const cards = group
+            .filter(
+              (a) => !combined || !group.some((p) => p.id === a.projectId),
+            )
+            .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+          return (
+            <section
+              key={t.id}
+              className="pf-box pf-term"
+              data-current={t.id === student.currentTerm}
+            >
+              <header>
+                <div className="pf-between">
+                  <h2>{t.label}</h2>
+                  <b>{group.length}건</b>
+                </div>
+                {t.subtitle}
+              </header>
+              {cards.map((a) => (
+                <RecordCard
+                  key={a.id}
+                  item={a}
+                  items={items}
+                  awards={combined ? linked(a, group) : []}
+                  active={focus === a.id}
+                  open={() => setFocus(a.id)}
+                />
+              ))}
+              {!cards.length && <p>해당 학기 기록이 없습니다</p>}
+              <Button
+                className="pf-add"
+                variant="secondary"
+                onClick={() => add(t.id)}
+              >
+                ＋ 이 학기에 활동 추가
+              </Button>
+            </section>
+          );
+        })}
+      </div>
+      {scroll.limit > 0 && (
+        <input
+          className="pf-track"
+          aria-label="학기 목록 좌우 이동"
+          type="range"
+          min={0}
+          max={scroll.limit}
+          value={scroll.position}
+          style={{ "--thumb": scroll.width + "%" } as React.CSSProperties}
+          onChange={(e) => {
+            if (board.current)
+              board.current.scrollLeft = e.target.valueAsNumber;
+          }}
+        />
+      )}
+      {detail && (
+        <ActivityDetail
+          key={detail.id}
+          item={detail}
+          combined={filter === "all"}
+          items={items}
+          edit={setForm}
+          remove={setTarget}
+          connect={() => add(detail.term, detail.id)}
+          close={closePanel}
+        />
+      )}
+      {form && (
+        <ActivityForm
+          item={form}
+          items={items}
+          error={error}
+          close={() => {
+            setForm(undefined);
+            setError("");
+          }}
+          save={(a, ids) => {
+            if (
+              commit(saveActivity(items, a, ids)) &&
+              !form.id &&
+              !detail &&
+              filter !== "all"
+            )
+              setFilter(a.kind);
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={!!target}
+        title="활동을 삭제할까요?"
+        danger
+        confirmLabel="삭제하기"
+        onClose={() => {
+          setTarget(undefined);
+          setError("");
+        }}
+        onConfirm={() => {
+          if (
+            target &&
+            commit(removeActivity(items, target.id)) &&
+            target.id === focus
+          )
+            setFocus("");
+        }}
+      >
+        <div className="pf-deletion">
+          {target && <strong>{nameOf(target)}</strong>}학기별 목록과 포트폴리오
+          출력 내용에서 제외됩니다.
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </ConfirmDialog>
+    </PortfolioShell>
   );
 }
