@@ -1,3 +1,8 @@
+import {
+  splitPortfolio,
+  type PortfolioItem,
+  type Portfolio,
+} from "./portfolio-api";
 export const labels = {
   project: "프로젝트",
   award: "수상 내역",
@@ -6,14 +11,11 @@ export const labels = {
 export type Kind = keyof typeof labels;
 export const kinds = Object.keys(labels) as Kind[];
 export type Photo = { caption: string; src?: string };
-export type Activity = {
+export type Activity = PortfolioItem & {
   id: string;
   kind: Kind;
   term: string;
-  title: string;
   date: string;
-  description?: string;
-  link?: string;
   end?: string;
   role?: string;
   team?: string;
@@ -28,7 +30,6 @@ export type Activity = {
   expires?: string;
   number?: string;
   reason?: string;
-  selected?: boolean;
 };
 export const student = {
   name: "김하늘",
@@ -61,14 +62,16 @@ export const posting = {
     "우대 사항": "테스트 작성과 API 문서화 경험",
   },
 };
-export const samplePortfolio = {
-  id: "portfolio-preview",
-  roadmapId: "preview",
-  purpose: "career",
-  title: "백엔드 개발 포트폴리오",
-  intro:
-    "데이터를 조회하는 API를 설계하고, 조건이 달라질 때도 정확한 결과를 돌려주는지 테스트합니다.",
-  items: [
+export const initialSnapshot = splitPortfolio(
+  {
+    id: "882bc032-dcba-4a44-997a-366992a138c2",
+    roadmapId: null,
+    purpose: "career",
+    title: "백엔드 개발 포트폴리오",
+    intro:
+      "데이터를 조회하는 API를 설계하고, 조건이 달라질 때도 정확한 결과를 돌려주는지 테스트합니다.",
+  },
+  [
     {
       id: "room",
       kind: "project",
@@ -221,5 +224,9 @@ export const samplePortfolio = {
       date: "2026-09-11",
       selected: true,
     },
-  ] as Activity[],
+  ],
+);
+export const portfoliosResponse: { items: Portfolio[] } = {
+  items: [initialSnapshot.portfolio],
 };
+export const samplePortfolio = portfoliosResponse.items[0];

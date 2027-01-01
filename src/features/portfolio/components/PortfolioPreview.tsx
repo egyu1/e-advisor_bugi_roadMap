@@ -2,6 +2,7 @@
 import { useActivities } from "../model/portfolio-store";
 import "@/styles/portfolio-export.css";
 
+import { splitPortfolio, validationError } from "../model/portfolio-api";
 import { useState } from "react";
 import { Button, ButtonLink, Checkbox, Dialog } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
@@ -174,11 +175,16 @@ export function PortfolioPreview() {
   const introduction =
     intro ??
     (job === student.job && projects.some((p) => p.selected)
-      ? samplePortfolio.intro
+      ? (samplePortfolio.intro ?? "")
       : job +
         " 직무를 목표로 " +
         chosen.map(nameOf).join(", ") +
         " 경험을 쌓았습니다.");
+  const { portfolio } = splitPortfolio(
+    { ...samplePortfolio, title: documentTitle, intro: introduction },
+    chosen.map((a) => ({ ...a, title: nameOf(a), selected: true })),
+  );
+  const invalid = validationError(portfolio);
   const create = (
     <Button disabled={!chosen.length} onClick={start}>
       {analysis ? "AI 맞춤 초안 만들기" : "선택한 기록으로 초안 만들기"}
@@ -493,6 +499,7 @@ export function PortfolioPreview() {
                 </small>
                 <textarea
                   aria-label="초안 문구"
+                  maxLength={5000}
                   required
                   name="text"
                   rows={6}
@@ -541,6 +548,7 @@ export function PortfolioPreview() {
                 </Button>
               </form>
             )}
+            {invalid && <p role="alert">{invalid}</p>}
             <b>A4 세로　 /　 총 {projects.length + 1}쪽</b>
             <div className="pf-row pf-tabs">
               {["대표작", ...projects.map((p) => p.title)].map((t, i) => (
@@ -556,7 +564,9 @@ export function PortfolioPreview() {
             {final ? (
               <Button
                 disabled={
-                  !chosen.length || !checks.every((c) => checked.includes(c))
+                  !!invalid ||
+                  !chosen.length ||
+                  !checks.every((c) => checked.includes(c))
                 }
                 onClick={() => {
                   const previousTitle = document.title;
@@ -573,6 +583,7 @@ export function PortfolioPreview() {
               </Button>
             ) : (
               <Button
+                disabled={!!invalid}
                 onClick={() => {
                   go("final");
                   setPage(0);
@@ -586,8 +597,8 @@ export function PortfolioPreview() {
           <PortfolioDocument
             items={chosen}
             job={job}
-            title={documentTitle}
-            intro={introduction}
+            title={portfolio.title}
+            intro={portfolio.intro ?? ""}
             page={currentPage}
           />
         </div>

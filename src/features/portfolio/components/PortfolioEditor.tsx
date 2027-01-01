@@ -1,4 +1,7 @@
 "use client";
+
+import { splitPortfolio, validationError } from "../model/portfolio-api";
+
 import { persist, useActivities } from "../model/portfolio-store";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button, ButtonLink, ConfirmDialog } from "@/components/ui";
@@ -7,6 +10,7 @@ import { PortfolioShell } from "./PortfolioShell";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityDetail } from "./ActivityDetail";
 import {
+  samplePortfolio,
   student,
   terms,
   kinds,
@@ -120,6 +124,13 @@ export function PortfolioEditor() {
     });
   }
   function commit(next: Activity[]) {
+    const invalid = validationError(
+      splitPortfolio(samplePortfolio, next).portfolio,
+    );
+    if (invalid) {
+      setError(invalid);
+      return false;
+    }
     if (!persist(next)) {
       setError(
         "저장 공간이 부족하거나 차단되었습니다. 파일 크기와 브라우저 설정을 확인해 주세요.",
