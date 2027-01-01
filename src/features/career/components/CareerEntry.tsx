@@ -5,41 +5,63 @@ import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { updatePrototype, usePrototype } from "@/features/roadmap/model/prototype-store";
+import {
+  updatePrototype,
+  usePrototype,
+} from "@/features/roadmap/model/prototype-store";
 
-import { TRACK_OPTIONS, jobsResponse, majorLabel } from "@/features/roadmap/model/mock-data";
+import {
+  TRACK_OPTIONS,
+  jobsResponse,
+  majorLabel,
+  interestExample,
+  recommendTrack,
+} from "@/features/roadmap/model/mock-data";
 
 export function TrackEntry() {
   const interest = useSearchParams().get("interest");
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customInterest, setCustomInterest] = useState("");
-  const track = TRACK_OPTIONS.find((option) => option.id === interest);
+  const [custom, setCustom] = useState<ReturnType<typeof recommendTrack>>(null);
+  const [error, setError] = useState("");
+  const track =
+    custom ?? TRACK_OPTIONS.find((option) => option.id === interest);
   if (track) {
-    const hasJobs = "hasRelatedJobs" in track && track.hasRelatedJobs;
+    const showSenior = !custom && track.id === "data";
     return (
       <EntryShell
-        section="트랙 살펴보기"
-        title={`${track.name}을 살펴보세요`}
-        description={track.description}
+        section="트랙 추천"
+        eyebrow={
+          custom ? "직접 입력한 관심사로 추천했어요" : "관심사로 찾은 추천 트랙"
+        }
+        title={track.name}
+        description={
+          <>
+            <strong className="entry-interest-quote">“{track.interest}”</strong>
+            {track.description}
+          </>
+        }
       >
         <ButtonLink
           variant="primary"
-          href={hasJobs ? ROUTES.CAREER_JOBS : ROUTES.SENIOR_ROADMAPS}
+          href={showSenior ? ROUTES.SENIOR_ROADMAPS : ROUTES.CAREER_JOBS}
         >
-          {hasJobs ? "관련 직무 보기" : "선배 로드맵 보기"}
+          {showSenior ? "선배 로드맵 보기" : "관련 직무 보기"}
         </ButtonLink>
-        <ButtonLink href={ROUTES.CAREER_TRACKS}>관심 분야 바꾸기</ButtonLink>
-        <p className="entry-preview-note">
-          선택한 관심 분야에 연결된 트랙 안내입니다.
-        </p>
+        {custom ? (
+          <Button variant="secondary" onClick={() => setCustom(null)}>
+            관심 분야 바꾸기
+          </Button>
+        ) : (
+          <ButtonLink href={ROUTES.CAREER_TRACKS}>관심 분야 바꾸기</ButtonLink>
+        )}
       </EntryShell>
     );
   }
   return (
     <EntryShell
       section="트랙 탐색"
-      title="어떤 일이 재밌나요?"
-      description={`${TRACK_OPTIONS.length}개 트랙 중 관심 있는 분야를 고르거나 직접 적어 주세요.`}
+      eyebrow="1학년　/　관심사로 트랙 찾기"
+      title="어떤 걸 해 보고 싶나요?"
+      description="하나를 고르면 어울리는 트랙과 그 이유를 알려드려요."
     >
       {TRACK_OPTIONS.map((option) => (
         <ButtonLink
@@ -47,39 +69,46 @@ export function TrackEntry() {
           className="entry-track-choice"
           href={`${ROUTES.CAREER_TRACKS}?interest=${option.id}`}
         >
-          <span>{option.interest}</span>
-          <span className="entry-track-name">{option.name}</span>
+          {option.interest}
         </ButtonLink>
       ))}
-      <Button
-        variant="secondary"
-        aria-expanded={customOpen}
-        aria-controls="custom-interest-panel"
-        onClick={() => setCustomOpen((open) => !open)}
+      <form
+        className="entry-custom-interest"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = String(
+            new FormData(event.currentTarget).get("interest"),
+          ).trim();
+          const result = recommendTrack(value);
+          setError(
+            result
+              ? ""
+              : value
+                ? "관련 트랙을 찾지 못했어요. 관심 분야를 더 구체적으로 적어 주세요."
+                : "관심사를 입력해 주세요.",
+          );
+          setCustom(result);
+        }}
       >
-        직접 입력하기
-      </Button>
-      <div id="custom-interest-panel" hidden={!customOpen}>
-        <div className="entry-custom-interest">
-          <label htmlFor="custom-interest">어떤 일을 해 보고 싶나요?</label>
-          <textarea
-            id="custom-interest"
-            className="advisor-input"
-            rows={4}
-            maxLength={500}
-            value={customInterest}
-            onChange={(event) => setCustomInterest(event.target.value)}
-            placeholder="예: 사람들이 편하게 사용할 수 있는 앱을 만들고 싶어요."
-            aria-describedby="custom-interest-help custom-interest-count"
-          />
-          <span id="custom-interest-count" className="entry-interest-count">
-            {customInterest.length} / 500자
-          </span>
-          <p id="custom-interest-help" className="entry-preview-note">
-            입력한 내용을 바탕으로 트랙을 추천하는 기능은 준비 중이에요.
+        <label htmlFor="custom-interest">
+          기타 · 하고 싶은 일을 직접 적어 주세요
+        </label>
+        <input
+          className="entry-explore-input"
+          id="custom-interest"
+          name="interest"
+          maxLength={500}
+          placeholder={`예) ${interestExample}`}
+          onChange={() => setError("")}
+          aria-invalid={!!error}
+        />
+        {error && (
+          <p role="alert" className="entry-error-note">
+            {error}
           </p>
-        </div>
-      </div>
+        )}
+        <Button type="submit">입력한 관심사로 트랙 추천받기</Button>
+      </form>
       <ButtonLink href={ROUTES.PROFILE}>학년 다시 선택</ButtonLink>
     </EntryShell>
   );

@@ -54,36 +54,106 @@ export const terms = ["2027-1", "2027-2", "2028-1", "2028-2"];
 export const admissionYears = ["2024", "2025", "2026", "2027"];
 export const creditLimits = [15, 18, 21, 24];
 
-// Track names follow Hansung University's Computer Engineering track list.
-// These are static introductions; free-text recommendations will use an API later.
+// 관심사 문구와 추천 사유는 트랙 탐색용 목업입니다.
 export const TRACK_OPTIONS = [
   {
     id: "web",
-    hasRelatedJobs: true,
     name: "웹공학트랙",
-    interest: "웹 서비스와 서버 만들기",
+    interest: "친구들과 글과 사진을 나누는 게시판을 만들고 싶어요",
     description:
-      "웹사이트와 웹 서비스의 구조, 서버 개발에 관심이 있나요?\n웹프로그래밍과 데이터베이스를 다루는 웹공학트랙을 살펴보세요.",
+      "여러 사람이 쓴 글과 사진을 저장하고 불러오는 과정에서\n웹 화면과 서버가 어떻게 연결되는지 배울 수 있어요.",
+    keywords: [
+      "웹",
+      "사이트",
+      "게시판",
+      "서버",
+      "홈페이지",
+      "프론트",
+      "백엔드",
+      "글",
+      "사진",
+      "쇼핑몰",
+    ],
+    overview:
+      "웹 화면과 서버를 연결하고 데이터를 저장하는 방법을 배울 수 있어요.",
   },
   {
     id: "data",
     name: "빅데이터트랙",
-    interest: "데이터에서 규칙 찾기",
+    interest: "사람들이 어떤 노래를 좋아할지 맞혀 보고 싶어요",
     description:
-      "데이터를 분석하고 의미 있는 패턴을 찾는 일이 궁금한가요?\n데이터 처리와 분석을 다루는 빅데이터트랙을 살펴보세요.",
+      "음악 감상 기록에서 취향이 비슷한 사람을 찾고\n다음에 좋아할 노래를 예측하는 방법을 배울 수 있어요.",
+    keywords: [
+      "데이터",
+      "분석",
+      "예측",
+      "야구",
+      "기록",
+      "통계",
+      "인공지능",
+      "ai",
+      "추천",
+      "노래",
+      "음악",
+      "머신러닝",
+    ],
+    overview:
+      "데이터에서 패턴을 찾고 그 결과를 바탕으로 예측하는 방법을 배울 수 있어요.",
   },
   {
     id: "mobile",
     name: "모바일소프트웨어트랙",
-    interest: "스마트폰 앱과 소프트웨어 만들기",
+    interest: "휴대폰으로 걸음 수를 세고 운동 기록을 남기고 싶어요",
     description:
-      "일상에서 사용하는 앱을 직접 만들어 보고 싶나요?\n모바일 환경의 앱과 소프트웨어 개발을 다루는 모바일소프트웨어트랙을 살펴보세요.",
+      "스마트폰 센서로 걸음 수를 측정하고 운동 기록을\n보여 주는 앱을 만드는 방법을 배울 수 있어요.",
+    keywords: [
+      "앱",
+      "모바일",
+      "휴대폰",
+      "스마트폰",
+      "걸음",
+      "운동",
+      "안드로이드",
+      "ios",
+    ],
+    overview:
+      "스마트폰의 다양한 기능을 활용하는 모바일 앱 개발 방법을 배울 수 있어요.",
   },
   {
     id: "vr",
     name: "디지털콘텐츠·가상현실트랙",
-    interest: "게임과 가상현실 콘텐츠 만들기",
+    interest: "내가 만든 캐릭터를 직접 움직이는 게임을 만들고 싶어요",
     description:
-      "게임이나 가상현실 속 새로운 경험을 만들어 보고 싶나요?\n컴퓨터 그래픽과 디지털 콘텐츠를 다루는 디지털콘텐츠·가상현실트랙을 살펴보세요.",
+      "캐릭터의 움직임을 만들고 키보드 입력에 반응하는\n게임 속 공간을 설계하는 방법을 배울 수 있어요.",
+    keywords: [
+      "게임",
+      "가상현실",
+      "vr",
+      "3d",
+      "그래픽",
+      "콘텐츠",
+      "캐릭터",
+      "유니티",
+    ],
+    overview:
+      "컴퓨터 그래픽과 상호작용을 활용한 게임과 가상현실 콘텐츠 제작을 배울 수 있어요.",
   },
-] as const;
+];
+
+export const interestExample =
+  "야구 경기 기록을 보고 어느 팀이 이길지 예측해 보고 싶어요";
+
+export function recommendTrack(interest: string) {
+  const query = interest.toLowerCase().replace(/\s/g, "");
+  const [best] = TRACK_OPTIONS.map((track) => ({
+    track,
+    score: track.keywords.filter((word) => query.includes(word)).length,
+  })).sort((a, b) => b.score - a.score);
+  if (!best.score) return null;
+  const { track } = best;
+  const description =
+    track.id === "data" && query.includes("야구")
+      ? "경기 기록에서 승패와 관련된 패턴을 찾고\n다음 경기의 결과를 예측하는 방법을 배울 수 있어요."
+      : track.overview;
+  return { ...track, interest, description };
+}

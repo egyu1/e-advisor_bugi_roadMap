@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui";
 /** Shared layout from Figma's `부기로드맵 V2 · 가입부터 졸업까지`. */
 export function EntryShell({
   section,
+  eyebrow = section,
   title,
   description,
   children,
@@ -20,6 +21,7 @@ export function EntryShell({
   illustration = "campus",
 }: {
   section: string;
+  eyebrow?: string;
   title: ReactNode;
   description: ReactNode;
   children: ReactNode;
@@ -85,7 +87,7 @@ export function EntryShell({
         <section
           className={`entry-content${home ? " entry-content-home" : ""}${compact ? " entry-content-compact" : ""}`}
         >
-          <p className="entry-eyebrow">{section}</p>
+          <p className="entry-eyebrow">{eyebrow}</p>
           <span className="entry-heading-marker" aria-hidden="true" />
           <h1>{title}</h1>
           <div className="entry-description">{description}</div>
