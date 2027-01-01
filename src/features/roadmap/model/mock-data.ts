@@ -4,20 +4,32 @@ export const jobsResponse = {
     {
       id: "backend",
       name: "백엔드 개발자",
-      description: "웹 서비스의 API, 서버, 데이터베이스를 개발합니다.",
+      description: "회원가입과 주문에 필요한 서버와 데이터베이스를 만들어요.",
       skills: ["API", "데이터베이스"],
     },
     {
       id: "frontend",
       name: "프론트엔드 개발자",
-      description: "사용자가 만나는 웹 화면과 인터랙션을 개발합니다.",
+      description: "웹사이트에서 사용자가 보고 조작하는 화면을 만들어요.",
       skills: ["HTML", "CSS", "JavaScript"],
+    },
+    {
+      id: "mobile",
+      name: "모바일 앱 개발자",
+      description: "위치와 카메라 같은 휴대폰 기능을 활용해 앱을 만들어요.",
+      skills: ["Android", "iOS"],
     },
     {
       id: "data",
       name: "데이터 분석가",
-      description: "데이터를 분석하고 서비스에 필요한 인사이트를 찾습니다.",
+      description: "이용 기록을 분석해 사용자가 서비스를 떠나는 이유를 찾아요.",
       skills: ["SQL", "Python"],
+    },
+    {
+      id: "game",
+      name: "게임 개발자",
+      description: "캐릭터의 움직임과 게임 규칙을 코드로 구현해요.",
+      skills: ["Unity", "C#"],
     },
   ],
 };
