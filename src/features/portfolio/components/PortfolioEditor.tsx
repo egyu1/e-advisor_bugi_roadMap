@@ -299,8 +299,11 @@ export function PortfolioEditor() {
             setFocus("");
         }}
       >
-        {target && <strong>{nameOf(target)}</strong>}학기별 목록과 포트폴리오
-        출력 내용에서 제외됩니다.{error && <p role="alert">{error}</p>}
+        <div className="pf-deletion">
+          {target && <strong>{nameOf(target)}</strong>}학기별 목록과 포트폴리오
+          출력 내용에서 제외됩니다.
+        </div>
+        {error && <p role="alert">{error}</p>}
       </ConfirmDialog>
     </PortfolioShell>
   );

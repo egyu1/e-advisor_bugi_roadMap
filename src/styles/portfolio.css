@@ -757,3 +757,68 @@ body:has(.pf dialog[open]) {
     padding-inline: 8px;
   }
 }
+
+.pf-modal:has(form .pf-row:first-child) form > .pf-row:first-child {
+  flex-wrap: nowrap;
+}
+.pf-modal:has(form .pf-row:first-child) form > .pf-row:first-child button {
+  min-width: 0;
+  padding-inline: 4px;
+}
+.pf-modal .pf-photos {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+}
+.pf-modal .pf-photos .pf-upload {
+  min-height: 92px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+}
+.pf-modal .pf-photos figcaption {
+  display: none;
+}
+.pf-modal details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pf-modal .pf-award-list {
+  max-height: 220px;
+  overflow: auto;
+}
+.pf-modal .pf-award-list .advisor-check {
+  border-radius: 8px;
+  display: flex;
+  margin: 2px 0;
+}
+.pf-modal .pf-award-list .advisor-check:has(:checked) {
+  background: var(--color-primary-light);
+}
+.pf-modal .pf-award-list .advisor-check > span {
+  flex: 1;
+}
+.pf-modal form > div:last-child {
+  margin-top: 16px;
+}
+.pf dialog:has(.pf-deletion) {
+  width: min(530px, 92vw);
+  padding: 0 32px 36px;
+  border: 0;
+}
+.pf dialog:has(.pf-deletion) h2 {
+  padding: 16px 32px;
+  margin: 0 -32px;
+  color: var(--color-danger);
+  background: #eaf5ff;
+  font-size: 24px;
+}
+.pf-deletion {
+  min-height: 112px;
+  padding-top: 6px;
+  color: var(--color-muted);
+}
+.pf-deletion strong {
+  font-size: 18px;
+  color: var(--color-primary);
+  margin-bottom: 16px;
+}

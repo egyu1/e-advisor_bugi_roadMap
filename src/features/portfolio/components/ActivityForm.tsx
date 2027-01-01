@@ -27,6 +27,7 @@ export function ActivityForm({
     title = editing ? labels[a.kind] + " 수정" : "활동 추가";
   const photos = a.photos ?? [];
   const awards = items.filter((x) => x.kind === "award");
+  const firstAward = awards.find((x) => ids.includes(x.id));
   function field(
     key: keyof Activity,
     label: string,
@@ -90,6 +91,9 @@ export function ActivityForm({
           );
         }}
       >
+        {editing && a.kind === "award" && (
+          <small>출품작을 선택하면 프로젝트와 함께 표시돼요.</small>
+        )}
         {!editing && (
           <div className="pf-row">
             {kinds.map((k) => (
@@ -141,10 +145,12 @@ export function ActivityForm({
               </small>
               <textarea
                 required
-                rows={7}
+                rows={10}
                 maxLength={5000}
                 value={a.description ?? ""}
-                placeholder="어떤 불편이나 기술적인 문제가 있었나요?"
+                placeholder={
+                  "어떤 불편이나 기술적인 문제가 있었나요?\n\n팀에서 내가 맡은 부분은 무엇이고, 어떻게 바꿨나요?\n\n개선 전후에 무엇이 달라졌나요? 테스트 결과나 수치가 있다면 함께 적어 주세요."
+                }
                 onChange={(e) =>
                   set({ ...a, description: e.target.value, reason: undefined })
                 }
@@ -152,7 +158,10 @@ export function ActivityForm({
               <small>{a.description?.length ?? 0}자</small>
             </label>
             {field("link", "결과물 링크 (선택)", "url", false)}
-            <b>결과물 사진 (선택)</b>
+            <div>
+              <b>결과물 사진 (선택)</b>
+              <small>각 사진이 어떤 기능을 보여 주는지 적어 주세요.</small>
+            </div>
             <div className="pf-photos">
               {photos.map((p, i) => (
                 <div key={i}>
@@ -217,32 +226,45 @@ export function ActivityForm({
               </label>
             </div>
             <details className="pf-box">
-              <summary>연결할 수상 내역 (선택)　{ids.length}건</summary>
+              <summary>
+                연결할 수상 내역 (선택)　
+                {firstAward
+                  ? nameOf(firstAward) +
+                    (ids.length > 1 ? " 외 " + (ids.length - 1) + "건" : "")
+                  : "수상 내역 선택"}
+              </summary>
               <input
                 type="search"
                 placeholder="대회명 또는 상명 검색"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
-              {awards
-                .filter((x) => nameOf(x).includes(query.trim()))
-                .map((x) => (
-                  <Checkbox
-                    key={x.id}
-                    checked={ids.includes(x.id)}
-                    onChange={(v) =>
-                      setIds(
-                        v ? [...ids, x.id] : ids.filter((id) => id !== x.id),
-                      )
-                    }
-                  >
-                    {nameOf(x)}　{x.date}
-                    {x.projectId && x.projectId !== a.id && " (기존 연결 변경)"}
-                  </Checkbox>
-                ))}
+              <div className="pf-award-list">
+                {awards
+                  .filter((x) => nameOf(x).includes(query.trim()))
+                  .map((x) => (
+                    <Checkbox
+                      key={x.id}
+                      checked={ids.includes(x.id)}
+                      onChange={(v) =>
+                        setIds(
+                          v ? [...ids, x.id] : ids.filter((id) => id !== x.id),
+                        )
+                      }
+                    >
+                      <span className="pf-between">
+                        {nameOf(x)}
+                        <time>{x.date.replaceAll("-", ".")}</time>
+                      </span>
+                      {x.projectId &&
+                        x.projectId !== a.id &&
+                        " (기존 연결 변경)"}
+                    </Checkbox>
+                  ))}
+              </div>
               <div className="pf-between">
                 <Button variant="quiet" onClick={() => setIds([])}>
-                  선택 해제
+                  선택 해제 ({ids.length}건)
                 </Button>
                 <Button
                   onClick={(e) =>
@@ -266,8 +288,10 @@ export function ActivityForm({
               {field("team", "수상 구분")}
             </div>
             <label>
-              출품작 (선택)
+              출품작 (선택)　
+              <small>내 프로젝트에서 선택하거나 직접 입력할 수 있어요.</small>
               <select
+                aria-label="출품작 (선택)"
                 value={a.projectId || (a.entry !== undefined ? "direct" : "")}
                 onChange={(e) =>
                   set({
@@ -278,18 +302,25 @@ export function ActivityForm({
                   })
                 }
               >
-                <option value="">출품작 없음</option>
-                {items
-                  .filter((p) => p.kind === "project")
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} · {termOf(p)}
-                    </option>
-                  ))}
+                <optgroup label="내 프로젝트">
+                  {items
+                    .filter((p) => p.kind === "project")
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} · {termOf(p)}
+                      </option>
+                    ))}
+                </optgroup>
                 <option value="direct">직접 입력</option>
+                <option value="">출품작 없음</option>
               </select>
             </label>
-            {a.entry !== undefined && field("entry", "출품작 이름")}
+            {a.entry !== undefined && (
+              <>
+                {field("entry", "출품작 이름")}
+                <small>직접 입력한 이름은 수상 내역에만 표시됩니다.</small>
+              </>
+            )}
             {field("description", "수상 내용")}
           </>
         ) : (
