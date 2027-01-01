@@ -225,56 +225,62 @@ export function ActivityForm({
                 />
               </label>
             </div>
-            <details className="pf-box">
-              <summary>
-                연결할 수상 내역 (선택)　
-                {firstAward
-                  ? nameOf(firstAward) +
-                    (ids.length > 1 ? " 외 " + (ids.length - 1) + "건" : "")
-                  : "수상 내역 선택"}
-              </summary>
-              <input
-                type="search"
-                placeholder="대회명 또는 상명 검색"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <div className="pf-award-list">
-                {awards
-                  .filter((x) => nameOf(x).includes(query.trim()))
-                  .map((x) => (
-                    <Checkbox
-                      key={x.id}
-                      checked={ids.includes(x.id)}
-                      onChange={(v) =>
-                        setIds(
-                          v ? [...ids, x.id] : ids.filter((id) => id !== x.id),
-                        )
-                      }
-                    >
-                      <span className="pf-between">
-                        {nameOf(x)}
-                        <time>{x.date.replaceAll("-", ".")}</time>
-                      </span>
-                      {x.projectId &&
-                        x.projectId !== a.id &&
-                        " (기존 연결 변경)"}
-                    </Checkbox>
-                  ))}
-              </div>
-              <div className="pf-between">
-                <Button variant="quiet" onClick={() => setIds([])}>
-                  선택 해제 ({ids.length}건)
-                </Button>
-                <Button
-                  onClick={(e) =>
-                    e.currentTarget.closest("details")?.removeAttribute("open")
-                  }
-                >
-                  완료
-                </Button>
-              </div>
-            </details>
+            <fieldset className="pf-award-field">
+              <legend>연결할 수상 내역 (선택)</legend>
+              <details>
+                <summary>
+                  {firstAward
+                    ? nameOf(firstAward) +
+                      (ids.length > 1 ? " 외 " + (ids.length - 1) + "건" : "")
+                    : "수상 내역 선택"}
+                </summary>
+                <input
+                  type="search"
+                  placeholder="대회명 또는 상명 검색"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                <div className="pf-award-list">
+                  {awards
+                    .filter((x) => nameOf(x).includes(query.trim()))
+                    .map((x) => (
+                      <Checkbox
+                        key={x.id}
+                        checked={ids.includes(x.id)}
+                        onChange={(v) =>
+                          setIds(
+                            v
+                              ? [...ids, x.id]
+                              : ids.filter((id) => id !== x.id),
+                          )
+                        }
+                      >
+                        <span className="pf-between">
+                          {nameOf(x)}
+                          <time>{x.date.replaceAll("-", ".")}</time>
+                        </span>
+                        {x.projectId &&
+                          x.projectId !== a.id &&
+                          " (기존 연결 변경)"}
+                      </Checkbox>
+                    ))}
+                </div>
+                <div className="pf-between">
+                  <Button variant="quiet" onClick={() => setIds([])}>
+                    선택 해제 ({ids.length}건)
+                  </Button>
+                  <Button
+                    onClick={(e) =>
+                      e.currentTarget
+                        .closest("details")
+                        ?.removeAttribute("open")
+                    }
+                  >
+                    완료
+                  </Button>
+                </div>
+              </details>
+            </fieldset>
           </>
         ) : a.kind === "award" ? (
           <>
