@@ -110,26 +110,55 @@ export function PlannerSteps({
             </Button>
           </EntryShell>
         );
+      const targets = semesters.filter((s) => s.id !== step.from);
       return (
         <EntryShell
           section="과목 이동"
-          title={`${course.name}${particle(course.name)} 옮길 학기`}
-          description={`${termLabel(step.from)} · ${course.category === "전필" ? "전공필수" : course.category === "전선" ? "전공선택" : "교양"} ${course.credits}학점`}
+          title="어느 학기로 옮길까요?"
+          description={
+            <>
+              <strong className="move-course">
+                {course.name} · {course.category} {course.credits}학점
+              </strong>
+              현재 학기　{termLabel(step.from)}
+            </>
+          }
         >
-          {semesters
-            .filter((s) => s.id !== step.from)
-            .map((s, i) => (
-              <Button
-                key={s.id}
-                variant={i === 0 ? "primary" : "secondary"}
-                onClick={() => move(step.from, course.id, s.id)}
-              >
-                {termLabel(s.id)}　·　
-                {offeringStatus(course.offerings, s.id) !== "none"
-                  ? `${semesterCredits(s)} / ${s.creditLimit}학점`
-                  : "미개설"}
-              </Button>
-            ))}
+          <div className="move-options">
+            <h2>옮길 학기 선택</h2>
+            {targets.length === 0 && <p>다른 학기를 먼저 추가해 주세요.</p>}
+            {targets.map((s) => {
+              const before = semesterCredits(s);
+              const after = before + course.credits;
+              const offering = offeringStatus(course.offerings, s.id);
+              const reason =
+                offering === "none"
+                  ? "미개설"
+                  : after > s.creditLimit
+                    ? after - s.creditLimit + "학점 초과"
+                    : "";
+              return (
+                <button
+                  type="button"
+                  key={s.id}
+                  disabled={!!reason}
+                  onClick={() => move(step.from, course.id, s.id)}
+                >
+                  <span>
+                    <strong>{termLabel(s.id)}</strong>
+                    <small>
+                      현재 {before}학점 → 이동 후 {after}학점
+                    </small>
+                    <small>
+                      상한 {s.creditLimit}학점
+                      {offering === "expected" && " · 개설 예상"}
+                    </small>
+                  </span>
+                  <b>{reason || "이동하기 →"}</b>
+                </button>
+              );
+            })}
+          </div>
           {cancel}
         </EntryShell>
       );

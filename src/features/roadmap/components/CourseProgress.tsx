@@ -11,6 +11,7 @@ import {
   EmptyState,
   Field,
   Notice,
+  Toast,
 } from "@/components/ui";
 import { mockProgress, mockResult } from "../model/graduation";
 import { MajorProgress } from "./MajorProgress";
@@ -228,7 +229,11 @@ export function CourseProgress() {
       {error ? (
         <Notice error>{error}</Notice>
       ) : (
-        message && <Notice>{message}</Notice>
+        message && (
+          <Toast key={message} onDismiss={() => setMessage("")}>
+            {message}
+          </Toast>
+        )
       )}
       <div className="advisor-grid advisor-grid-progress">
         <Card title="이번 학기 이수 내역">

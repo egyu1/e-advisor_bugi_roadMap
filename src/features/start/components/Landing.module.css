@@ -259,3 +259,114 @@
     transform-origin: top;
   }
 }
+
+@media (min-width: 801px) {
+  .landing {
+    width: 100%;
+    --head: clamp(54px, 8.5dvh, 92px);
+    --steps: clamp(66px, 13dvh, 140px);
+    --scene: calc(100dvh - var(--head) - var(--steps));
+    min-height: 100dvh;
+  }
+  .landing header {
+    height: var(--head);
+    padding-inline: 4vw;
+  }
+  .logo {
+    width: min(17vw, 29dvh);
+  }
+  .landing nav a {
+    font-size: clamp(14px, 2.25dvh, 20px);
+    min-height: clamp(36px, 5.8dvh, 54px);
+    width: clamp(92px, 15dvh, 160px);
+  }
+  .landing main {
+    overflow: clip;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: var(--scene) var(--steps);
+    align-items: center;
+  }
+  .hero {
+    aspect-ratio: auto;
+    margin: auto;
+    width: min(100%, calc(var(--scene) * 2.18));
+    height: min(var(--scene), 46.875vw);
+    background-position: center 33.33%;
+    background-color: #cfecfd;
+    container-type: inline-size;
+  }
+  .actions {
+    top: 62.6%;
+  }
+  .landing ol {
+    width: min(100%, 156dvh);
+    margin: auto;
+    height: var(--steps);
+    container-type: inline-size;
+    padding: 0;
+    justify-content: space-evenly;
+  }
+  .landing li {
+    min-height: 0;
+    font-size: min(2cqw, 28px);
+  }
+  .landing ol::before {
+    left: 30%;
+  }
+  .landing ol::after {
+    left: 62%;
+  }
+  .landing footer {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 801px) and (min-aspect-ratio: 17/10) {
+  .landing main::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 var(--steps);
+    background: linear-gradient(#bee3fa, #e0f4fc 52%, #b8d484 95%);
+    z-index: -1;
+  }
+}
+@media (min-width: 801px) and (max-aspect-ratio: 5/3) {
+  .hero {
+    background-size: 100% auto;
+    background-color: transparent;
+  }
+  .landing main::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 var(--steps);
+    z-index: -1;
+    background: linear-gradient(#bce3fc, #ebf7fc 55%, #cfdf8e);
+  }
+}
+@media (min-width: 801px) {
+  .hero::before,
+  .hero::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    background: inherit;
+  }
+  .hero::before {
+    transform-origin: left;
+    transform: scaleX(-6.5);
+    clip-path: inset(0 97.7% 0 0);
+    mask-image: linear-gradient(to right, black 1.5%, transparent 2.3%);
+  }
+  .hero::after {
+    transform-origin: right;
+    transform: scaleX(-2.45);
+    clip-path: inset(0 0 0 93.2%);
+    mask-image: linear-gradient(to left, black 4.5%, transparent 6.8%);
+  }
+}

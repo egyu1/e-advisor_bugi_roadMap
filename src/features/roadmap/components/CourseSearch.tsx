@@ -71,7 +71,7 @@ function CourseSearchForm() {
     const priority = needed
       ? Number(isNeeded(b.category)) - Number(isNeeded(a.category))
       : 0;
-    return priority || Number(!!b.recommended) - Number(!!a.recommended);
+    return priority || (b.score ?? 0) - (a.score ?? 0);
   });
   const course = results.find((item) => item.id === focused) ?? results[0];
   const planned = new Set(
@@ -163,7 +163,7 @@ function CourseSearchForm() {
       actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}
     >
       <div className="advisor-grid advisor-grid-courses">
-        <Card title="과목 목록">
+        <Card title="컴퓨터공학부 전공 과목">
           <Field label="과목 검색" htmlFor="course-query">
             <SearchInput
               id="course-query"
@@ -184,7 +184,7 @@ function CourseSearchForm() {
             }}
             options={[
               { value: "recommended", label: "추천 과목" },
-              { value: "all", label: "전체 개설 과목" },
+              { value: "all", label: "전체 전공 과목" },
             ]}
           />
           <Checkbox checked={offered} onChange={setOffered}>
@@ -196,7 +196,7 @@ function CourseSearchForm() {
           <hr className="advisor-divider" />
           <h3 className="advisor-strong">담을 과목 선택</h3>
           <div
-            className="advisor-stack advisor-stack-tight"
+            className="advisor-stack advisor-stack-tight max-h-[48dvh] overflow-y-auto p-1"
             aria-label="과목 검색 결과"
           >
             {results.map((item) => (
@@ -246,7 +246,7 @@ function CourseSearchForm() {
                       (offeringStatus(course.offerings, selectedTerm) ===
                       "expected"
                         ? " 개설 예상"
-                        : " 개설 예시")
+                        : " 교육과정 기준")
                     : "개설 정보 없음"}
                 </p>
               </div>

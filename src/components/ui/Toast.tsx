@@ -29,7 +29,12 @@ export function Toast({
       )}
     >
       <span role={tone === "error" ? "alert" : "status"}>{children}</span>
-      <button type="button" aria-label="알림 닫기" onClick={onDismiss}>
+      <button
+        type="button"
+        className="grid size-8 shrink-0 place-items-center rounded-full text-xl leading-none hover:bg-white/20"
+        aria-label="알림 닫기"
+        onClick={onDismiss}
+      >
         ×
       </button>
     </div>

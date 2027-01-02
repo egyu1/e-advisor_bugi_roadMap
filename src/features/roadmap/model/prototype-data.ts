@@ -1,4 +1,4 @@
-import { jobsResponse, majors, meResponse } from "./mock-data";
+import { terms, jobsResponse, majors, meResponse } from "./mock-data";
 import {
   categoryFor,
   courseDetail,
@@ -17,6 +17,7 @@ export interface PreviewCourse {
   credits: number;
   offerings: { term: string; confirmed: boolean }[];
   recommended?: boolean;
+  score?: number;
   description?: string;
   evidence?: {
     week: number | null;
@@ -94,6 +95,7 @@ export const COURSES: PreviewCourse[] = coursesResponse.items.map((item) => {
     ...item,
     category: categoryFor(item.id),
     recommended: !!rec,
+    score: rec?.score,
     description: detail.overview ?? undefined,
     evidence: rec?.evidence[0]
       ? {
@@ -152,8 +154,31 @@ export const INITIAL_STATE: PreviewState = {
   },
 };
 
+// 구 저장본 전용. 교육과정 목록에 없는 예전 항목은 새 검색 결과에 노출하지 않는다.
+export const archivedCourses: PreviewCourse[] = [
+  ["OOP", "객체지향프로그래밍", "전선"],
+  ["DL", "디지털논리회로", "전필"],
+  ["WR", "사고와 표현", "교양"],
+  ["ENG", "대학영어", "교양"],
+  ["SOC", "현대사회와 문화", "교양"],
+  ["LIN", "리눅스시스템", "전선"],
+  ["JAVA", "자바프로그래밍", "전선"],
+  ["NET", "컴퓨터네트워크", "전선"],
+  ["SEC", "정보보호개론", "전선"],
+  ["C", "C 프로그래밍", "전선"],
+].map(([id, name, category]) => ({
+  id,
+  name,
+  category: category as Category,
+  credits: 3,
+  offerings: terms
+    .filter((term) => !["NET", "SEC"].includes(id) || term.endsWith("-2"))
+    .map((term) => ({ term, confirmed: false })),
+}));
 export function courseById(id: string): PreviewCourse {
-  const course = COURSES.find((item) => item.id === id);
+  const course =
+    COURSES.find((item) => item.id === id) ??
+    archivedCourses.find((item) => item.id === id);
   if (!course) throw new Error(`Unknown preview course: ${id}`);
   return course;
 }

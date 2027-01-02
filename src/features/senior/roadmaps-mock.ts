@@ -1,29 +1,238 @@
 import { jobsResponse, majors } from "../roadmap/model/mock-data";
-// 공개 상세의 terms는 DB JSON 그대로 반환된다. 수강 내역과 작성자 등은 로컬 예시로 분리한다.
-export const publicRoadmapDetails = [
-  {
-    id: "9fbcf7f8-7023-4843-9f87-93b1c8436610",
-    title: "기초부터 서버 개발까지",
-    majorId: "ce",
-    jobId: "backend-developer",
-    terms: {
-      "2025-1": { creditLimit: 18 },
-      "2025-2": { creditLimit: 18 },
-      "2026-1": { creditLimit: 18 },
-    },
-  },
-  {
-    id: "9fbcf7f8-7023-4843-9f87-93b1c8436611",
-    title: "데이터베이스 중심 백엔드 계획",
-    majorId: "ce",
-    jobId: "backend-developer",
-    terms: {
-      "2025-1": { creditLimit: 18 },
-      "2025-2": { creditLimit: 18 },
-      "2026-1": { creditLimit: 18 },
-    },
-  },
+import { courseDetail } from "../roadmap/model/course-mock";
+type Plan = [string, string, string[], string[], string[], string];
+// 직무 ID, 제목, 학기별 과목 코드, 비교과 활동
+const plans: Plan[] = [
+  [
+    "backend-developer",
+    "기초부터 서버 개발까지",
+    ["V024003", "V020010"],
+    ["V024004", "V020012"],
+    ["V020017", "V024005"],
+    "교내 개발 프로젝트",
+  ],
+  [
+    "backend-developer",
+    "데이터베이스 중심 백엔드 계획",
+    ["V020010", "V020011"],
+    ["V020012", "V020014"],
+    ["V022004", "V020018"],
+    "데이터 모델링 스터디",
+  ],
+  [
+    "frontend-developer",
+    "사용자 경험을 살리는 웹 개발",
+    ["V024003", "V020007"],
+    ["V020013", "V024004"],
+    ["V024005", "V020018"],
+    "교내 웹 접근성 개선",
+  ],
+  [
+    "fullstack-developer",
+    "웹 서비스 직접 배포하기",
+    ["V024003", "V020011"],
+    ["V024004", "V020012"],
+    ["V024009", "V024005"],
+    "동아리 예약 서비스 배포",
+  ],
+  [
+    "android-developer",
+    "안드로이드 앱 출시 과정",
+    ["V021003", "V020007"],
+    ["V021004", "V020013"],
+    ["V021006", "V020018"],
+    "앱 사용자 테스트",
+  ],
+  [
+    "ios-developer",
+    "모바일 서비스와 iOS 앱 설계",
+    ["V021003", "V020010"],
+    ["V021005", "V020012"],
+    ["V021009", "V020018"],
+    "학사 일정 앱 제작",
+  ],
+  [
+    "game-client-developer",
+    "게임 루프에서 실시간 렌더링까지",
+    ["V023003", "V020009"],
+    ["V020015", "V023009"],
+    ["V023005", "V020018"],
+    "게임잼 참가",
+  ],
+  [
+    "game-server-developer",
+    "멀티플레이 서버 구축",
+    ["V020008", "V020010"],
+    ["V020014", "V020012"],
+    ["V020017", "V020016"],
+    "게임 서버 부하 테스트",
+  ],
+  [
+    "game-planner",
+    "플레이 경험을 설계하는 기획",
+    ["V023003", "V020007"],
+    ["V023006", "V020013"],
+    ["V023005", "V020038"],
+    "게임 기획 공모전",
+  ],
+  [
+    "technical-artist",
+    "그래픽과 애니메이션 연동",
+    ["V023003", "V020009"],
+    ["V020015", "V023004"],
+    ["V023005", "V020019"],
+    "셰이더 작품 전시",
+  ],
+  [
+    "xr-developer",
+    "몰입형 콘텐츠 만들기",
+    ["V023003", "V020009"],
+    ["V023009", "V020015"],
+    ["V023005", "V023011"],
+    "XR 체험 부스 운영",
+  ],
+  [
+    "graphics-engineer",
+    "선형대수에서 렌더링까지",
+    ["V020009", "V020010"],
+    ["V020015", "V023004"],
+    ["V020019", "V023005"],
+    "렌더러 구현",
+  ],
+  [
+    "computer-vision-engineer",
+    "영상 처리와 사물 인식",
+    ["V020009", "V022006"],
+    ["V023004", "V022003"],
+    ["V020019", "V022009"],
+    "이미지 분류 대회",
+  ],
+  [
+    "data-analyst",
+    "통계로 서비스 지표 읽기",
+    ["V022006", "V020009"],
+    ["V022003", "V020012"],
+    ["V022004", "V022009"],
+    "공공데이터 분석 공모전",
+  ],
+  [
+    "data-engineer",
+    "데이터 수집과 저장 자동화",
+    ["V022006", "V020011"],
+    ["V020012", "V022005"],
+    ["V022004", "V024009"],
+    "데이터 파이프라인 구축",
+  ],
+  [
+    "data-scientist",
+    "가설 검증과 예측 모델링",
+    ["V022006", "V020009"],
+    ["V022003", "V022005"],
+    ["V022009", "V020038"],
+    "수요 예측 경진대회",
+  ],
+  [
+    "ml-engineer",
+    "학습 모델 구현과 배포",
+    ["V020009", "V020010"],
+    ["V022005", "V022003"],
+    ["V022009", "V024009"],
+    "모델 성능 비교 실험",
+  ],
+  [
+    "ai-service-developer",
+    "AI 기능을 담은 웹 서비스",
+    ["V024003", "V022006"],
+    ["V024004", "V022003"],
+    ["V022009", "V024005"],
+    "추천 서비스 개발",
+  ],
+  [
+    "cloud-engineer",
+    "클라우드 인프라 실습",
+    ["V020008", "V020011"],
+    ["V020014", "V020020"],
+    ["V020017", "V024009"],
+    "서비스 배포 실습",
+  ],
+  [
+    "devops-engineer",
+    "배포와 운영 자동화",
+    ["V020011", "V020008"],
+    ["V020014", "V020013"],
+    ["V020016", "V024009"],
+    "빌드 자동화 실습",
+  ],
+  [
+    "database-administrator",
+    "데이터베이스 성능 관리",
+    ["V020010", "V022006"],
+    ["V020012", "V020014"],
+    ["V022004", "V020016"],
+    "SQL 튜닝 스터디",
+  ],
+  [
+    "security-engineer",
+    "네트워크와 정보보안 기초",
+    ["V020008", "V020011"],
+    ["V020020", "V020014"],
+    ["V020017", "V020016"],
+    "정보보호 동아리",
+  ],
+  [
+    "network-engineer",
+    "통신 원리와 네트워크 구축",
+    ["V020008", "V020010"],
+    ["V020014", "V020020"],
+    ["V020017", "V024009"],
+    "교내 네트워크 실습",
+  ],
+  [
+    "embedded-developer",
+    "장치 제어와 시스템 설계",
+    ["V021003", "V020007"],
+    ["V020014", "V020021"],
+    ["V020016", "V021006"],
+    "센서 측정 장치 제작",
+  ],
+  [
+    "system-software-developer",
+    "운영체제와 컴파일러 탐구",
+    ["V020010", "V020011"],
+    ["V020014", "V020022"],
+    ["V020016", "V020018"],
+    "시스템 프로그래밍 스터디",
+  ],
+  [
+    "qa-engineer",
+    "테스트 계획과 품질 검증",
+    ["V020007", "V020011"],
+    ["V020013", "V024004"],
+    ["V020018", "V020038"],
+    "테스트 자동화 실습",
+  ],
+  [
+    "service-planner",
+    "서비스 기획과 데이터 검증",
+    ["V024003", "V022006"],
+    ["V020013", "V022003"],
+    ["V020038", "V022004"],
+    "학생 서비스 기획 공모전",
+  ],
 ];
+const terms = {
+  "2025-1": { creditLimit: 18 },
+  "2025-2": { creditLimit: 18 },
+  "2026-1": { creditLimit: 18 },
+  "2026-2": { creditLimit: 18 },
+};
+export const publicRoadmapDetails = plans.map(([jobId, title], i) => ({
+  id: "9fbcf7f8-7023-4843-9f87-" + String(93_100_000_000 + i).padStart(12, "0"),
+  title,
+  majorId: "ce",
+  jobId,
+  terms,
+}));
 const items = publicRoadmapDetails.map(({ id, title, majorId, jobId }) => ({
   id,
   title,
@@ -34,55 +243,33 @@ export const publicRoadmapsResponse = {
   items,
   total: items.length,
   page: 1,
-  pageSize: 20,
+  pageSize: 50,
 };
-type SemesterExample = { label: string; courses: string[]; activity?: string };
-const examples: Record<
-  string,
-  {
-    author: string;
-    description: string;
-    semesters: Record<string, SemesterExample>;
-  }
-> = {
-  "9fbcf7f8-7023-4843-9f87-93b1c8436610": {
-    author: "선배 A",
-    description: "전공 기초 → 웹 서비스 개발 → 프로젝트",
-    semesters: {
-      "2025-1": { label: "2학년 1학기", courses: ["DS", "OOP"] },
-      "2025-2": {
-        label: "2학년 2학기",
-        courses: ["DB", "ALG"],
-        activity: "교내 개발 프로젝트",
-      },
-      "2026-1": { label: "3학년 1학기", courses: ["OS", "SE"] },
-    },
+// 공개 API에 없는 작성자·학기별 예시를 상세와 분리한다.
+export const SENIOR_ROADMAPS = publicRoadmapsResponse.items.map(
+  (item, index) => {
+    const [, , fall, spring, final, activity] = plans[index];
+    const courses = [
+      ["V020002", index % 2 ? "V020003" : "V020001"],
+      fall,
+      spring,
+      final,
+    ];
+    return {
+      ...item,
+      author: "선배 " + String(index + 1).padStart(2, "0"),
+      description: [
+        courseDetail(fall[0]).name,
+        courseDetail(spring[0]).name,
+        activity,
+      ].join(" → "),
+      job: jobsResponse.items.find((j) => j.id === item.jobId)!.name,
+      major: majors.find((m) => m.id === item.majorId)!.name,
+      semesters: Object.keys(terms).map((term, i) => ({
+        label: 2 + Math.floor(i / 2) + "학년 " + term.slice(-1) + "학기",
+        courses: courses[i],
+        activity: i === 3 ? activity : undefined,
+      })),
+    };
   },
-  "9fbcf7f8-7023-4843-9f87-93b1c8436611": {
-    author: "선배 B",
-    description: "데이터 설계 → 서버 개발 → 서비스 구현",
-    semesters: {
-      "2025-1": { label: "2학년 1학기", courses: ["DS", "DB"] },
-      "2025-2": { label: "2학년 2학기", courses: ["ALG", "NET"] },
-      "2026-1": {
-        label: "3학년 1학기",
-        courses: ["OS", "SE"],
-        activity: "웹 서비스 개발 프로젝트",
-      },
-    },
-  },
-};
-export const SENIOR_ROADMAPS = publicRoadmapsResponse.items.map((item) => {
-  const detail = publicRoadmapDetails.find((row) => row.id === item.id)!;
-  const { author, description, semesters } = examples[item.id];
-  return {
-    ...item,
-    author,
-    description,
-    job: jobsResponse.items.find((j) => j.id === item.jobId)?.name ?? "",
-    major: majors.find((m) => m.id === item.majorId)?.name ?? "",
-    semesters: Object.keys(detail.terms)
-      .sort()
-      .map((term) => semesters[term]),
-  };
-});
+);
