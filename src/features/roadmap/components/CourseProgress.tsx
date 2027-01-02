@@ -27,6 +27,12 @@ import {
 } from "../model/prototype-data";
 import { RoadmapTabs } from "./RoadmapTabs";
 
+const NEXT_STATUS: Record<CourseStatus, CourseStatus> = {
+  planned: "in-progress",
+  "in-progress": "completed",
+  completed: "planned",
+};
+
 export function CourseProgress() {
   const state = usePrototype();
   const [term, setTerm] = useState<string | null>(null);
@@ -97,13 +103,12 @@ export function CourseProgress() {
     }
     return saved;
   }
-  function toggleCompleted(targetCourseId: string) {
+  function cycleStatus(targetCourseId: string) {
     const target = semester?.courses.find(
       (item) => item.courseId === targetCourseId,
     );
     if (!target) return;
-    const nextStatus =
-      target.status === "completed" ? "in-progress" : "completed";
+    const nextStatus = NEXT_STATUS[target.status];
     if (saveStatus(targetCourseId, nextStatus)) {
       setCourseId(targetCourseId);
       setStatus(null);
@@ -250,7 +255,11 @@ export function CourseProgress() {
           </div>
           {tab === "courses" && (
             <p className="advisor-caption" id="progress-status-help">
+<<<<<<< HEAD
               상태를 누르면 바로 이수 완료되고, 다시 누르면 수강 중으로
+=======
+              상태를 누를 때마다 계획 → 수강 중 → 이수 완료 → 계획 순서로
+>>>>>>> 532a70a7ce679e81e55382ff86609d15babb5368
               바뀝니다.
             </p>
           )}
@@ -267,15 +276,10 @@ export function CourseProgress() {
                         <button
                           type="button"
                           className="advisor-course-status"
-                          aria-label={`${course.name} 이수 완료`}
-                          aria-pressed={item.status === "completed"}
+                          aria-label={`${course.name} · 현재 ${STATUS_LABELS[item.status]}, ${STATUS_LABELS[NEXT_STATUS[item.status]]} 상태로 변경`}
                           aria-describedby="progress-status-help"
-                          title={
-                            item.status === "completed"
-                              ? "클릭하면 수강 중으로 변경합니다"
-                              : "클릭하면 이수 완료로 변경합니다"
-                          }
-                          onClick={() => toggleCompleted(item.courseId)}
+                          title={`클릭하면 ${STATUS_LABELS[NEXT_STATUS[item.status]]} 상태로 변경합니다`}
+                          onClick={() => cycleStatus(item.courseId)}
                         >
                           <Badge
                             variant={
