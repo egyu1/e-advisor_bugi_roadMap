@@ -2,7 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import { maxCreditLimit, maxTerms } from "./roadmap-mock";
-import { COURSES, INITIAL_STATE, type PreviewState } from "./prototype-data";
+import {
+  archivedCourses,
+  COURSES,
+  INITIAL_STATE,
+  type PreviewState,
+} from "./prototype-data";
 
 const STORAGE_KEY = "bugi-roadmap-prototype-v1";
 const listeners = new Set<() => void>();
@@ -54,7 +59,9 @@ function isPreviewState(value: unknown): value is PreviewState {
         s.courses.every(
           (c) =>
             c &&
-            COURSES.some((course) => course.id === c.courseId) &&
+            [...COURSES, ...archivedCourses].some(
+              (course) => course.id === c.courseId,
+            ) &&
             ["planned", "in-progress", "completed"].includes(c.status),
         ),
     ) &&
@@ -79,6 +86,15 @@ const legacyCodes: Record<string, string[]> = {
   security: ["SEC"],
   web: ["WEB"],
 };
+const officialCodes: Record<string, string> = {
+  DS: "V020002",
+  DB: "V020012",
+  ALG: "V020010",
+  OS: "V020014",
+  SE: "V020013",
+  CLOUD: "V024009",
+  WEB: "V024003",
+};
 function readSavedState(): PreviewState {
   try {
     const value: unknown = JSON.parse(
@@ -94,12 +110,13 @@ function readSavedState(): PreviewState {
         if (Array.isArray(semester?.courses))
           semester.courses = semester.courses.flatMap(
             (item: { courseId: string }) =>
-              Object.hasOwn(legacyCodes, item.courseId)
-                ? legacyCodes[item.courseId].map((courseId) => ({
-                    ...item,
-                    courseId,
-                  }))
-                : [item],
+              (Object.hasOwn(legacyCodes, item.courseId)
+                ? legacyCodes[item.courseId]
+                : [item.courseId]
+              ).map((code) => ({
+                ...item,
+                courseId: officialCodes[code] ?? code,
+              })),
           );
       }
     }

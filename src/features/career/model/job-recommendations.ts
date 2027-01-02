@@ -10,7 +10,7 @@ export const interests = [
   { name: "데이터 분석하기", track: "data" },
   { name: "모바일 앱 만들기", track: "mobile" },
 ];
-export const courses = ["C", "OOP"].map((id) => ({
+export const courses = ["V020002", "V020001"].map((id) => ({
   id,
   name: courseDetail(id).name,
 }));
@@ -40,8 +40,8 @@ const rankings: Record<string, string[]> = {
   web: ["backend-developer", "frontend-developer", "android-developer"],
   data: ["data-analyst", "backend-developer", "game-planner"],
   mobile: ["android-developer", "frontend-developer", "game-client-developer"],
-  C: ["game-client-developer", "backend-developer", "data-analyst"],
-  OOP: ["android-developer", "game-client-developer", "backend-developer"],
+  V020002: ["game-client-developer", "backend-developer", "data-analyst"],
+  V020001: ["android-developer", "game-client-developer", "backend-developer"],
 };
 const examples: Record<string, { reason: string; firstProject: string }> = {
   "game-client-developer": {
@@ -106,7 +106,7 @@ export function recommendJobs({
       let explanation = reason;
       if (job.id === "game-client-developer" && taken.length === 2)
         explanation =
-          "C와 객체지향 수업에서 배운 코드로 캐릭터의 움직임을 구현해요.";
+          "자료구조와 객체지향 수업에서 배운 코드로 캐릭터의 움직임을 구현해요.";
       if (job.id === "game-planner" && topic === "vr")
         explanation =
           "게임 만들기에 대한 관심을 조작 규칙과 스테이지 설계로 이어갈 수 있어요.";
