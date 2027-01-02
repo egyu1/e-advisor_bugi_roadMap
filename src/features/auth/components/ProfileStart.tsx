@@ -1,14 +1,25 @@
 "use client";
 
+import { FinishOnboarding, useEntryHref } from "./Onboarding";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { majorLabel } from "@/features/roadmap/model/mock-data";
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
+import {
+  selectPrototype,
+  usePrototype,
+} from "@/features/roadmap/model/prototype-store";
 
-export function ProfileStart({ configured }: { configured: boolean }) {
+export function ProfileStart({
+  configured,
+  info,
+}: {
+  configured: boolean;
+  info: boolean;
+}) {
+  const href = useEntryHref();
   const router = useRouter();
   const { settings } = usePrototype();
   const [pending, setPending] = useState(false);
@@ -25,7 +36,8 @@ export function ProfileStart({ configured }: { configured: boolean }) {
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error("logout failed");
-      router.push(ROUTES.HOME);
+      selectPrototype();
+      router.replace(ROUTES.HOME);
       router.refresh();
     } catch {
       setError("로그아웃하지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -36,16 +48,24 @@ export function ProfileStart({ configured }: { configured: boolean }) {
   return (
     <EntryShell
       section="내 정보"
-      title="어디서 시작할까요?"
+      title={info ? "내 정보" : "현재 학년을 선택해 주세요"}
       description={`${majorLabel(settings.major)}　·　${settings.admissionYear}학번　·　학기당 ${settings.creditLimit}학점`}
     >
-      <ButtonLink variant="primary" href={ROUTES.CAREER_TRACKS}>
-        1학년　관심 분야로 트랙 찾기
-      </ButtonLink>
-      <ButtonLink href={ROUTES.CAREER_JOBS}>
-        2학년　내게 맞는 직무 찾기
-      </ButtonLink>
-      <ButtonLink href={ROUTES.ROADMAP}>기존 로드맵 열기</ButtonLink>
+      {info ? (
+        <ButtonLink href={ROUTES.ROADMAP}>내 로드맵으로</ButtonLink>
+      ) : (
+        <>
+          <ButtonLink variant="primary" href={href(ROUTES.CAREER_TRACKS)}>
+            1학년　관심 분야로 트랙 찾기
+          </ButtonLink>
+          <ButtonLink href={href(ROUTES.CAREER_JOBS)}>
+            2학년　내게 맞는 직무 찾기
+          </ButtonLink>
+          <FinishOnboarding choice={{ grade: null }}>
+            기존 로드맵 열기
+          </FinishOnboarding>
+        </>
+      )}
       <Button variant="secondary" onClick={logout} disabled={pending}>
         {pending ? "로그아웃 중…" : "로그아웃"}
       </Button>
