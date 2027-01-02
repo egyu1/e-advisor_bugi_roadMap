@@ -66,7 +66,8 @@ function SeniorRoadmapsView() {
     { term: string; name: string; reason: string }[] | null
   >(null);
   const [search, setQuery] = useState<string | null>(null);
-  const query = search ?? settings.job ?? "";
+  // 처음에는 검색어 없이 전체를 보여 주고, 내 목표 직무와 같은 로드맵을 위로 올린다
+  const query = search ?? "";
   const [debounced, setDebounced] = useState(query);
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query.trim()), 300);
@@ -85,7 +86,10 @@ function SeniorRoadmapsView() {
   const list = useApi<{ items: PublicItem[]; total: number }>(
     `/api/public-roadmaps?${listParams}`,
   );
-  const results = list.data?.items ?? [];
+  const results = [...(list.data?.items ?? [])].sort(
+    (a, b) =>
+      Number(b.jobName === settings.job) - Number(a.jobName === settings.job),
+  );
   const selectedId = selected ?? results[0]?.id ?? null;
   const detail = useApi<PublicDetail>(selectedId ? `/api/public-roadmaps/${selectedId}` : null);
   const roadmap = detail.data && detail.data.id === selectedId ? detail.data : null;
@@ -157,7 +161,7 @@ function SeniorRoadmapsView() {
   return (
     <AdvisorShell
       title="선배 로드맵"
-      description="공개된 선배 계획을 목표 직무와 전공으로 찾아봅니다."
+      description="내 목표 직무와 일치하는 계획을 먼저 보여드려요."
       activeHref={ROUTES.SENIOR_ROADMAPS}
       pose={3}
     >
@@ -206,6 +210,7 @@ function SeniorRoadmapsView() {
               : `공개 로드맵 ${list.data?.total ?? 0}건`}
           </p>
           {list.error && <Notice error>{list.error.message}</Notice>}
+          <div className="grid gap-2 max-h-[52dvh] overflow-y-auto p-1">
           {results.map((item) => (
             <button
               key={item.id}
@@ -224,6 +229,7 @@ function SeniorRoadmapsView() {
               </span>
             </button>
           ))}
+          </div>
           {list.data && !results.length && (
             <EmptyState>
               조건에 맞는 공개 로드맵이 없어요. 검색어나 전공 필터를 바꿔

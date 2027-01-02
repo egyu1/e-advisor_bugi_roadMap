@@ -11,6 +11,7 @@ import {
   ButtonLink,
   EmptyState,
   Notice,
+  Toast,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { roadmapActions, usePrototype } from "../model/prototype-store";
@@ -33,7 +34,7 @@ export function RoadmapPlanner() {
   const params = useSearchParams();
   return (
     <RoadmapGate>
-      <RoadmapPlannerView key={params.toString()} />
+      <RoadmapPlannerView key={params.get("term")} />
     </RoadmapGate>
   );
 }
@@ -211,12 +212,20 @@ function RoadmapPlannerView() {
       {error ? (
         <Notice error>{error}</Notice>
       ) : message ? (
-        <Notice>{message}</Notice>
+        <Toast key={message} onDismiss={() => setMessage("")}>
+          {message}
+        </Toast>
       ) : target && added?.length ? (
-        <Notice>
+        <Toast
+          onDismiss={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("added");
+            window.history.replaceState(null, "", url);
+          }}
+        >
           {termLabel(target.id)}에 {added.join(", ")}
           {particle(added.join(", "))} 담았습니다.
-        </Notice>
+        </Toast>
       ) : null}
       <div className="advisor-grid advisor-grid-roadmap">
         <div className="advisor-stack advisor-stack-tight">
@@ -262,7 +271,9 @@ function RoadmapPlannerView() {
                     <thead>
                       <tr>
                         <th scope="col">과목명</th>
-                        <th scope="col">이수구분 · 학점 · 이동</th>
+                        <th scope="col">이수구분</th>
+                        <th scope="col">학점</th>
+                        <th scope="col">관리</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -270,17 +281,24 @@ function RoadmapPlannerView() {
                         const course = courseById(item.courseId);
                         return (
                           <tr key={item.courseId}>
-                            <td>{course.name}</td>
+                            <td>
+                              {course.name}
+                              {item.status !== "planned" &&
+                                ` · ${STATUS_LABELS[item.status]}`}
+                            </td>
+                            <td>
+                              <span
+                                className="advisor-course-type"
+                                data-required={course.category === "전필"}
+                              >
+                                {course.category}
+                              </span>
+                            </td>
+                            <td>{course.credits}학점</td>
                             <td>
                               <div className="advisor-course-tools">
-                                <span>
-                                  {course.category} · {course.credits}학점
-                                  {item.status !== "planned" &&
-                                    ` · ${STATUS_LABELS[item.status]}`}
-                                </span>
                                 <button
                                   type="button"
-                                  className="advisor-tab advisor-tab-soft"
                                   aria-label={`${course.name} 이동`}
                                   onClick={() =>
                                     setStep({

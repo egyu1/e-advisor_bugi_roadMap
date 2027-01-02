@@ -260,7 +260,7 @@ function CourseSearchForm() {
       actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}
     >
       <div className="advisor-grid advisor-grid-courses">
-        <Card title="과목 목록">
+        <Card title="컴퓨터공학부 전공 과목">
           <Field label="과목 검색" htmlFor="course-query">
             <SearchInput
               id="course-query"
@@ -281,7 +281,7 @@ function CourseSearchForm() {
             }}
             options={[
               { value: "recommended", label: "추천 과목" },
-              { value: "all", label: "전체 개설 과목" },
+              { value: "all", label: "전체 전공 과목" },
             ]}
           />
           <Checkbox checked={offered} onChange={setOffered}>
@@ -293,7 +293,7 @@ function CourseSearchForm() {
           <hr className="advisor-divider" />
           <h3 className="advisor-strong">담을 과목 선택</h3>
           <div
-            className="advisor-stack advisor-stack-tight"
+            className="advisor-stack advisor-stack-tight max-h-[48dvh] overflow-y-auto p-1"
             aria-label="과목 검색 결과"
           >
             {results.map((item) => (

@@ -19,7 +19,9 @@ export function GraduationSummary() {
       <p className="advisor-caption">
         {state.settings.admissionYear}학번 · 완료 학점 기준
       </p>
-      {progress.status === "unknown" ? (
+      {!progress.roadmapId ? (
+        <p className="advisor-caption">졸업요건을 불러오는 중…</p>
+      ) : progress.status === "unknown" ? (
         <p className="advisor-caption">
           이 학번의 졸업요건 자료가 없어 완료 학점만 표시합니다. (완료{" "}
           {progress.totalCredits}학점)

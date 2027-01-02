@@ -8,6 +8,7 @@ import {
   Field,
   Input,
   Notice,
+  Toast,
   Select,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
@@ -210,9 +211,9 @@ function ActivityPlansView({ activities }: { activities: Activity[] }) {
               />
             </Field>
             {saved && semester ? (
-              <Notice>
+              <Toast onDismiss={() => setSaved(false)}>
                 {termLabel(semester.id)} 비교과 계획에 추가했습니다.
-              </Notice>
+              </Toast>
             ) : (
               <div>
                 <Button type="submit" disabled={!semester || pending}>
