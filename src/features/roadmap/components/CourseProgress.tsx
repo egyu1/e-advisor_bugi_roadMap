@@ -255,11 +255,7 @@ export function CourseProgress() {
           </div>
           {tab === "courses" && (
             <p className="advisor-caption" id="progress-status-help">
-<<<<<<< HEAD
-              상태를 누르면 바로 이수 완료되고, 다시 누르면 수강 중으로
-=======
               상태를 누를 때마다 계획 → 수강 중 → 이수 완료 → 계획 순서로
->>>>>>> 532a70a7ce679e81e55382ff86609d15babb5368
               바뀝니다.
             </p>
           )}
