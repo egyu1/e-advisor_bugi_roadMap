@@ -3,7 +3,9 @@
 // Gemini 에는 관심사 문장, 트랙 이름, 과목 이름만 보낸다.
 // 사용자 ID, 이름, 학번, 수강 학기, 성적 등은 넣지 않는다.
 import { COURSE_ID_PATTERN, jsonError } from "@/lib/api/http";
+import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
+import { saveInterest } from "@/lib/api/interests";
 import { generateJson, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { findTrack } from "@/lib/tracks";
@@ -50,6 +52,8 @@ const schemaFor = (jobIds: string[]) => ({
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  const limited = limitAiCall(auth.userId);
+  if (limited) return limited;
 
   let body: Body;
   try {
@@ -153,6 +157,7 @@ export async function POST(request: Request) {
     return jsonError(503, "upstream_unavailable", "추천 결과를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 
+  if (interest) await saveInterest(auth.supabase, auth.userId, interest, track?.id ?? null);
   return Response.json({
     recommendations,
     basis: {

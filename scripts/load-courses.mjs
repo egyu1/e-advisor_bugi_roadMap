@@ -50,6 +50,27 @@ function clean(s) {
   return typeof s === "string" ? s.trim() : "";
 }
 
+// "3학점_전공필수" -> track_rules (scripts/seed-course-categories.mjs 와 같은 규칙, 전공기초는 임시로 전공선택)
+// 트랙 전용 과목(V021~V024)의 전공필수는 그 트랙만 전공필수, 다른 트랙은 전공선택.
+const TRACK_BY_CODE_PREFIX = { V021: "mobile", V022: "data", V023: "vr", V024: "web" };
+export function syllabusRules(courseId, creditType) {
+  const t = String(creditType ?? "");
+  const category = t.includes("전공필수") ? "major_required"
+    : t.includes("전공선택") || t.includes("전공기초") ? "major_elective"
+    : t.includes("교양") ? "general"
+    : t.includes("일반선택") ? "other"
+    : null;
+  if (!category) return [];
+  const trackId = TRACK_BY_CODE_PREFIX[courseId.slice(0, 4)];
+  if (trackId && category === "major_required") {
+    return [
+      { trackId, category: "major_required", source: "syllabus" },
+      { category: "major_elective", source: "syllabus" },
+    ];
+  }
+  return [{ category, source: "syllabus" }];
+}
+
 export function transform(row) {
   const md = row.metadata ?? {};
   const id = clean(md.course_code) || clean(row.id);
@@ -64,7 +85,9 @@ export function transform(row) {
     name,
     credits: toCredits(md.credit_type),
     offerings: terms.map((term) => ({ term, section: null, confirmed: false, times: [] })),
-    track_rules: [], // 트랙·입학년도별 이수구분은 원본에 없음(확인 필요)
+    // 강의계획서 이수구분(scripts/seed-course-categories.mjs 와 같은 규칙).
+    // 주의: upsert 라 다시 실행하면 사람이 따로 넣은 항목이 지워진다. 그 뒤에는 seed-course-categories 를 쓴다.
+    track_rules: syllabusRules(id, md.credit_type),
     skills: [],
     overview: overviewParts.join("\n\n") || null,
     keywords: [],

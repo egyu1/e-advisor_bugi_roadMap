@@ -2,7 +2,9 @@
 // 학생이 직접 적은 관심사 문장으로 컴퓨터공학부 4개 트랙 중 맞는 트랙을 추천한다(1학년 트랙 탐색).
 // Gemini 에는 관심사 문장만 보낸다. 이름, 학번, 이수 내역 등 개인정보는 넣지 않는다.
 import { jsonError } from "@/lib/api/http";
+import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
+import { saveInterest } from "@/lib/api/interests";
 import { generateJson, GeminiError } from "@/lib/gemini";
 import { TRACKS, findTrack } from "@/lib/tracks";
 
@@ -38,6 +40,8 @@ const SCHEMA = {
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
+  const limited = limitAiCall(auth.userId);
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -79,5 +83,7 @@ export async function POST(request: Request) {
     console.error("[tracks/recommend] no valid recommendation in model output");
     return jsonError(503, "upstream_unavailable", "추천 결과를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
+  // 관심사 기록(GET /api/me/career-context). 추천 트랙은 기록만 하고 내 소속 트랙(profile.trackIds)은 바꾸지 않는다.
+  await saveInterest(auth.supabase, auth.userId, interest, recommendations[0].trackId);
   return Response.json({ recommendations });
 }

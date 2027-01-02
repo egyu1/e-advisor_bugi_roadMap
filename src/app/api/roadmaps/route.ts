@@ -6,15 +6,23 @@ export async function GET() {
   const auth = await requireUser();
   if (auth instanceof Response) return auth;
 
-  const { data, error } = await auth.supabase
-    .from("roadmaps")
-    .select(summaryFields)
-    .eq("user_id", auth.userId)
-    .order("updated_at", { ascending: false })
-    .order("id");
+  const [{ data, error }, { data: profile }] = await Promise.all([
+    auth.supabase
+      .from("roadmaps")
+      .select(summaryFields)
+      .eq("user_id", auth.userId)
+      .order("updated_at", { ascending: false })
+      .order("id"),
+    auth.supabase.from("profiles").select("primary_roadmap_id").eq("user_id", auth.userId).maybeSingle(),
+  ]);
 
   if (error) return roadmapError(error);
-  return Response.json({ items: data });
+  // 최근 수정순. 대표 로드맵은 isPrimary=true, 지정·해제는 PATCH /api/me { primaryRoadmapId }
+  const primaryRoadmapId = (profile?.primary_roadmap_id as string | null | undefined) ?? null;
+  return Response.json({
+    items: data.map((m) => ({ ...m, isPrimary: m.id === primaryRoadmapId })),
+    primaryRoadmapId,
+  });
 }
 
 export async function POST(request: Request) {
