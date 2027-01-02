@@ -29,16 +29,22 @@ import {
 export function SeniorRoadmaps() {
   const [copied, setCopied] = useState(false);
   const state = usePrototype();
-  const [search, setQuery] = useState<string | null>(null);
-  const query = search ?? state.settings.job;
-  const [majorOnly, setMajorOnly] = useState(true);
-  const [selected, setSelected] = useState(SENIOR_ROADMAPS[0].id);
+  const [search, setQuery] = useState("");
+  const query = search.trim().toLowerCase();
+  const [majorOnly, setMajorOnly] = useState(() =>
+    SENIOR_ROADMAPS.some((item) => item.major === state.settings.major),
+  );
+  const [selected, setSelected] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const results = SENIOR_ROADMAPS.filter(
     (item) =>
       (!majorOnly || item.major === state.settings.major) &&
-      `${item.title} ${item.job} ${item.major}`.includes(query.trim()),
+      `${item.title} ${item.job} ${item.major}`.toLowerCase().includes(query),
+  ).sort(
+    (a, b) =>
+      Number(b.job === state.settings.job) -
+      Number(a.job === state.settings.job),
   );
   const roadmap = results.find((item) => item.id === selected) ?? results[0];
   function copy() {
@@ -113,7 +119,7 @@ export function SeniorRoadmaps() {
   return (
     <AdvisorShell
       title="선배 로드맵"
-      description="공개된 선배 계획을 목표 직무와 전공으로 찾아봅니다."
+      description="내 목표 직무와 일치하는 계획을 먼저 보여드려요."
       activeHref={ROUTES.SENIOR_ROADMAPS}
       pose={3}
     >
@@ -124,7 +130,7 @@ export function SeniorRoadmaps() {
               className="advisor-input"
               id="senior-query"
               type="search"
-              value={query}
+              value={search}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="직무 또는 로드맵 제목으로 검색"
             />
@@ -146,24 +152,26 @@ export function SeniorRoadmaps() {
             </button>
           </div>
           <p className="advisor-caption" role="status">
-            검색 결과 예시 {results.length}건
+            검색 결과 {results.length}건
           </p>
-          {results.map((item) => (
-            <button
-              key={item.id}
-              className={`advisor-result ${roadmap?.id === item.id ? "is-selected" : ""}`}
-              onClick={() => setSelected(item.id)}
-              aria-pressed={roadmap?.id === item.id}
-            >
-              <strong>{item.title}</strong>
-              <span className="advisor-caption">
-                {item.major} · {item.job} · {item.author}
-              </span>
-              <span className="advisor-caption">
-                {roadmap?.id === item.id ? "선택된 로드맵" : "자세히 보기"}
-              </span>
-            </button>
-          ))}
+          <div className="grid gap-2 max-h-[52dvh] overflow-y-auto p-1">
+            {results.map((item) => (
+              <button
+                key={item.id}
+                className={`advisor-result ${roadmap?.id === item.id ? "is-selected" : ""}`}
+                onClick={() => setSelected(item.id)}
+                aria-pressed={roadmap?.id === item.id}
+              >
+                <strong>{item.title}</strong>
+                <span className="advisor-caption">
+                  {item.major} · {item.job} · {item.author}
+                </span>
+                <span className="advisor-caption">
+                  {roadmap?.id === item.id ? "선택된 로드맵" : "자세히 보기"}
+                </span>
+              </button>
+            ))}
+          </div>
           {!results.length && (
             <EmptyState>
               조건에 맞는 공개 로드맵이 없어요. 검색어나 전공 필터를 바꿔
