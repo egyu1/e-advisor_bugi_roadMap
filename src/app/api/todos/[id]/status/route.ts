@@ -57,7 +57,12 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
         track = reqTrack ?? rule.trackId;
       }
     }
-    if (!category) return invalid("이 과목의 이수구분을 알 수 없습니다. creditCategory 를 함께 보내 주세요.");
+    if (!category) {
+      return jsonError(422, "invalid_input", "이 과목의 이수구분을 알 수 없습니다. creditCategory 를 함께 보내 주세요.", {
+        requiredFields: ["creditCategory"],
+        allowed: ["major_required", "major_elective", "general", "other"],
+      });
+    }
 
     const { error } = await db.rpc("complete_course", { todo_id: id, credit_category: category, credit_track: track });
     if (error) {

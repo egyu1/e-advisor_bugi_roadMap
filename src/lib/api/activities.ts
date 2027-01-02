@@ -131,6 +131,64 @@ export function activityError(error: { code: string; message?: string }) {
 
 export const missingActivity = () => jsonError(404, "not_found", "활동을 찾을 수 없습니다.");
 
+// 프로젝트 ↔ 수상 연결. 관계의 기준은 수상의 related_project_id 다(수상 하나는 프로젝트 최대 하나).
+// 프로젝트 쪽에서는 awardIds 로 여러 수상을 한 번에 연결·해제한다.
+//   - 생략: 기존 연결 유지, []: 전부 해제, [id...]: 이 목록만 연결(목록에 없던 기존 연결은 해제)
+//   - 다른 프로젝트에 연결돼 있던 수상은 이 프로젝트로 옮겨진다.
+export function parseAwardIds(body: Record<string, unknown>): string[] | undefined | Response {
+  if (body.awardIds === undefined) return undefined;
+  const ids = body.awardIds;
+  if (!Array.isArray(ids) || ids.length > 50 || !ids.every((v) => typeof v === "string" && UUID_PATTERN.test(v)) ||
+    new Set(ids).size !== ids.length) {
+    return invalid("awardIds 는 중복 없는 수상 활동 ID 배열이어야 합니다.");
+  }
+  return ids as string[];
+}
+
+export async function linkAwards(db: SupabaseClient, userId: string, projectId: string, awardIds: string[]) {
+  if (awardIds.length) {
+    const { data, error } = await db.from("activities").select("id, kind").eq("user_id", userId).in("id", awardIds);
+    if (error) return activityError(error);
+    const found = new Map(data.map((r) => [r.id as string, r.kind as string]));
+    const bad = awardIds.filter((id) => found.get(id) !== "award");
+    if (bad.length) return jsonError(422, "invalid_input", "내 수상 활동만 연결할 수 있습니다.", { awardIds: bad });
+  }
+  let clear = db.from("activities").update({ related_project_id: null })
+    .eq("user_id", userId).eq("related_project_id", projectId);
+  if (awardIds.length) clear = clear.not("id", "in", `(${awardIds.join(",")})`);
+  const { error: clearError } = await clear;
+  if (clearError) return activityError(clearError);
+  if (awardIds.length) {
+    const { error } = await db.from("activities").update({ related_project_id: projectId })
+      .eq("user_id", userId).in("id", awardIds);
+    if (error) return activityError(error);
+  }
+  return null;
+}
+
+// 프로젝트 항목에 awardIds(연결된 수상 ID 목록)를 붙인다. rows 에 없는 수상은 DB 에서 찾는다.
+export async function withAwardIds<T extends { id: string; kind: string; relatedProjectId?: string | null }>(
+  db: SupabaseClient,
+  userId: string,
+  items: T[],
+  allLoaded = false,
+): Promise<(T & { awardIds?: string[] })[]> {
+  const projectIds = items.filter((i) => i.kind === "project").map((i) => i.id);
+  if (!projectIds.length) return items;
+  let awards: { id: string; relatedProjectId: string | null }[];
+  if (allLoaded) {
+    awards = items.filter((i) => i.kind === "award").map((i) => ({ id: i.id, relatedProjectId: i.relatedProjectId ?? null }));
+  } else {
+    const { data, error } = await db.from("activities").select("id, relatedProjectId:related_project_id")
+      .eq("user_id", userId).eq("kind", "award").in("related_project_id", projectIds).order("created_at");
+    if (error) console.error("[activities] award lookup failed:", error.code);
+    awards = (data ?? []) as { id: string; relatedProjectId: string | null }[];
+  }
+  return items.map((i) =>
+    i.kind === "project" ? { ...i, awardIds: awards.filter((a) => a.relatedProjectId === i.id).map((a) => a.id) } : i,
+  );
+}
+
 /** 파일 앞부분으로 실제 형식을 확인한다(브라우저가 알려 준 형식만 믿지 않음). */
 export function sniffType(bytes: Uint8Array): string | null {
   const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);

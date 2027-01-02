@@ -1,14 +1,31 @@
+// GET    /api/activities/{id}  활동 하나(사진·첨부 서명 주소, 프로젝트면 awardIds 포함)
 // PATCH  /api/activities/{id}  활동 수정(보낸 칸만 바뀜, 유형은 변경 불가)
 //   photoCaptions: { "<사진 path>": "설명" } 로 이미 올린 사진의 설명만 바꿀 수 있다.
+//   awardIds(프로젝트만): 생략하면 기존 연결 유지, [] 이면 전부 해제, 목록을 보내면 그 수상만 연결.
 // DELETE /api/activities/{id}  활동 삭제(사진·첨부 파일도 함께 지움)
 import { requireUser } from "@/lib/auth";
 import { UUID_PATTERN } from "@/lib/api/http";
 import { invalid, readBody } from "@/lib/api/roadmaps";
 import {
-  activityError, activityFields, FILE_BUCKET, missingActivity, toColumns, withSignedUrls, type FileRef,
+  activityError, activityFields, FILE_BUCKET, linkAwards, missingActivity, parseAwardIds, toColumns, withAwardIds,
+  withSignedUrls, type FileRef,
 } from "@/lib/api/activities";
 
 type Context = RouteContext<"/api/activities/[id]">;
+
+export async function GET(_request: Request, context: Context) {
+  const auth = await requireUser();
+  if (auth instanceof Response) return auth;
+  const { id } = await context.params;
+  if (!UUID_PATTERN.test(id)) return invalid("활동 ID를 확인해 주세요.");
+  const { data, error } = await auth.supabase.from("activities").select(activityFields)
+    .eq("id", id).eq("user_id", auth.userId).maybeSingle();
+  if (error) return activityError(error);
+  if (!data) return missingActivity();
+  const items = await withSignedUrls(auth.supabase, [data as never]);
+  const [item] = await withAwardIds(auth.supabase, auth.userId, items as never);
+  return Response.json(item);
+}
 
 export async function PATCH(request: Request, context: Context) {
   const auth = await requireUser();
@@ -42,13 +59,31 @@ export async function PATCH(request: Request, context: Context) {
     const map = captions as Record<string, string>;
     columns.photos = (row.photos as FileRef[]).map((p) => (p.path in map ? { ...p, caption: map[p.path].trim() } : p));
   }
-  if (!Object.keys(columns).length) return invalid("수정할 항목이 없습니다.");
+  const awardIds = parseAwardIds(body);
+  if (awardIds instanceof Response) return awardIds;
+  if (!Object.keys(columns).length && awardIds === undefined) return invalid("수정할 항목이 없습니다.");
   if (columns.related_project_id === id) return invalid("자기 자신을 출품작으로 연결할 수 없습니다.");
-  const { data, error } = await auth.supabase.from("activities").update(columns)
-    .eq("id", id).eq("user_id", auth.userId).select(activityFields).maybeSingle();
+  // awardIds 는 프로젝트에만: 다른 칸을 바꾸기 전에 유형부터 확인한다
+  if (awardIds !== undefined) {
+    const { data: row, error: readError } = await auth.supabase.from("activities").select("kind")
+      .eq("id", id).eq("user_id", auth.userId).maybeSingle();
+    if (readError) return activityError(readError);
+    if (!row) return missingActivity();
+    if (row.kind !== "project") return invalid("awardIds 는 프로젝트에만 쓸 수 있습니다.");
+  }
+  const { data, error } = Object.keys(columns).length
+    ? await auth.supabase.from("activities").update(columns)
+      .eq("id", id).eq("user_id", auth.userId).select(activityFields).maybeSingle()
+    : await auth.supabase.from("activities").select(activityFields)
+      .eq("id", id).eq("user_id", auth.userId).maybeSingle();
   if (error) return activityError(error);
   if (!data) return missingActivity();
-  const [item] = await withSignedUrls(auth.supabase, [data as never]);
+  if (awardIds !== undefined) {
+    const linked = await linkAwards(auth.supabase, auth.userId, id, awardIds);
+    if (linked) return linked;
+  }
+  const items = await withSignedUrls(auth.supabase, [data as never]);
+  const [item] = await withAwardIds(auth.supabase, auth.userId, items as never);
   return Response.json(item);
 }
 

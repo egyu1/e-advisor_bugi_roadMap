@@ -19,7 +19,7 @@ import { requireUser } from "@/lib/auth";
 import { categoryFields, resolveCategory, type CreditCategory, type Student } from "@/lib/categories";
 import { embedQuery, EMBED_MODEL, generateJson, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
-import { courseIdsOfferedIn, gradeAtTerm } from "@/lib/terms";
+import { courseIdsOfferedIn, gradeAtTerm, offeringStatus, type Offering } from "@/lib/terms";
 import { courseTrack, courseTrackId, findTrack } from "@/lib/tracks";
 
 const DEFAULT_TOP_K = 5;
@@ -324,7 +324,7 @@ export async function POST(request: Request) {
   const found = (matches ?? []) as MatchRow[];
   const { data: courses, error: courseError } = await db
     .from("courses")
-    .select("id, name, credits, overview, target_grade, track_rules")
+    .select("id, name, credits, overview, target_grade, track_rules, offerings")
     .in("id", found.map((r) => r.course_id));
   if (courseError) {
     console.error("[recommend] course lookup failed:", courseError.code);
@@ -361,6 +361,8 @@ export async function POST(request: Request) {
       track: courseTrack(r.course_id),
       targetGrade: (byId.get(r.course_id)?.target_grade as number | null | undefined) ?? null,
       ...categoryFields(byId.get(r.course_id)?.track_rules, student),
+      // term 을 지정한 경우: 그 학기 개설 판단(listed / expected)
+      ...(term ? { offering: offeringStatus((byId.get(r.course_id)?.offerings ?? []) as Offering[], term as string) } : {}),
       evidence: [stripChunkPrefix(r.excerpt, r.week)],
       evidenceSource: { title: r.source_title, week: r.week },
     })),

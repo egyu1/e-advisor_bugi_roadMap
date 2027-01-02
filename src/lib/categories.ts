@@ -58,12 +58,24 @@ export function resolveCategory(
   return { category, trackId };
 }
 
-// 응답용: { category, categoryName } (모르면 둘 다 null)
+// 응답용: { category, categoryName, creditTrack } (모르면 모두 null)
+// creditTrack: 그 이수구분으로 인정할 트랙(트랙별 전공필수일 때), 트랙과 무관하면 null
 export function categoryFields(rules: unknown, student?: Student) {
   const resolved = resolveCategory(rules, student);
   return {
     category: resolved?.category ?? null,
     categoryName: resolved ? CATEGORY_NAMES[resolved.category] : null,
+    creditTrack: resolved?.trackId ?? null,
+  };
+}
+
+// 이미 인정받은 이수 기록(course_history)이 있으면 그 값을 응답 형식으로
+export function recordedCategoryFields(record: { category: unknown; trackId?: unknown }) {
+  const category = isCreditCategory(record.category) ? record.category : null;
+  return {
+    category,
+    categoryName: category ? CATEGORY_NAMES[category] : null,
+    creditTrack: typeof record.trackId === "string" ? record.trackId : null,
   };
 }
 
