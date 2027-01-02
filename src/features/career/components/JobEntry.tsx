@@ -18,7 +18,7 @@ import {
 } from "../model/job-recommendations";
 
 type Result = ReturnType<typeof recommendJobs>;
-type Detail = { job: Job; reason?: string; firstProject?: string };
+type Detail = { job: Job; reason?: string; firstProject?: string | null };
 const filters = [
   {
     key: "interest",
