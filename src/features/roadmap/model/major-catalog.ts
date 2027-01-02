@@ -1,5 +1,6 @@
 // 한성대학교 컴퓨터공학부 교육과정 https://hansung.ac.kr/CSE/{1579,1580,1581,1582}/subview.do
 // 학기와 교과구분은 교육과정 예시. 복수 트랙에 걸친 과목은 해당 전공의 필수 구분을 우선한다.
+export const catalogMajorId = "ce";
 export const majorCatalog = [
   ["V020004", "프로그래밍랩", "전선", 3, "12"],
   ["V020001", "객체지향언어1", "전선", 3, "1"],
