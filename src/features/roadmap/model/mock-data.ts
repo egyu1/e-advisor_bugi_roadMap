@@ -31,6 +31,24 @@ export const jobsResponse = {
       description: "캐릭터의 움직임과 게임 규칙을 코드로 구현해요.",
       skills: ["Unity", "C#"],
     },
+    {
+      id: "game-client",
+      name: "게임 클라이언트 개발자",
+      description: "사용자의 조작과 게임 화면 속 캐릭터의 움직임을 연결해요.",
+      skills: ["C", "C++", "Unity"],
+    },
+    {
+      id: "animator",
+      name: "게임 애니메이터",
+      description: "캐릭터의 동작과 표정을 만들고 게임 속 상황에 맞춰 연결해요.",
+      skills: ["리깅", "3D 애니메이션"],
+    },
+    {
+      id: "planner",
+      name: "게임 기획자",
+      description: "게임의 규칙과 콘텐츠를 설계하고 플레이 경험을 조율해요.",
+      skills: ["시스템 기획", "레벨 디자인"],
+    },
   ],
 };
 
