@@ -4,7 +4,7 @@ export const jobsResponse = {
     {
       id: "backend",
       name: "백엔드 개발자",
-      description: "회원가입과 주문에 필요한 서버와 데이터베이스를 만들어요.",
+      description: "웹 서비스의 API, 서버, 데이터베이스를 개발합니다.",
       skills: ["API", "데이터베이스"],
     },
     {

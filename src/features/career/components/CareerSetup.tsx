@@ -16,7 +16,13 @@ import {
   updatePrototype,
   savePrototype,
 } from "@/features/roadmap/model/prototype-store";
-import { admissionYears, creditLimits, jobsResponse, majors, terms } from "@/features/roadmap/model/mock-data";
+import {
+  admissionYears,
+  creditLimits,
+  jobsResponse,
+  majors,
+  terms,
+} from "@/features/roadmap/model/mock-data";
 import { ROUTES } from "@/constants/routes";
 
 export function CareerSetup() {
@@ -138,6 +144,9 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   {terms.map((term) => (
                     <option key={term} value={term}>
                       {termLabel(term)}
+                      {Number(term.slice(0, 4)) >=
+                        Number(settings.admissionYear) &&
+                        ` · ${Number(term.slice(0, 4)) - Number(settings.admissionYear) + 1}학년`}
                     </option>
                   ))}
                 </select>
