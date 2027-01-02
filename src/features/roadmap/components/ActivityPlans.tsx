@@ -11,24 +11,64 @@ import {
   Select,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import {
-  activityExamples,
-  activityTypes,
-  extracurricularsResponse,
-} from "../model/mock-data";
+import { activityExamples, activityTypes } from "../model/mock-data";
 import { plansFor, studentSummary, termLabel } from "../model/prototype-data";
-import { savePrototype, usePrototype } from "../model/prototype-store";
+import { currentGradeOf, roadmapActions, useRoadmapStore } from "../model/prototype-store";
+import { useApi } from "@/lib/client/api";
+import { RoadmapGate } from "./RoadmapGate";
 
-const activities = extracurricularsResponse.items;
-type Activity = (typeof activities)[number];
+// GET /api/extracurriculars 항목
+type Activity = {
+  id: string;
+  title: string;
+  kind: "training" | "certificate" | "campus";
+  link: string | null;
+  source: string | null;
+  sourceType: "school" | "external";
+  description: string | null;
+  applyEnd: string | null;
+  status: "open" | "always" | "unknown" | "closed";
+};
+const STATUS_TEXT: Record<Activity["status"], string> = {
+  open: "모집 중",
+  always: "상시 준비",
+  unknown: "신청 기간 미확인",
+  closed: "지난 모집",
+};
 
 export function ActivityPlans() {
-  const { settings, semesters } = usePrototype();
+  return (
+    <RoadmapGate>
+      <ActivityPlansLoader />
+    </RoadmapGate>
+  );
+}
+
+function ActivityPlansLoader() {
+  const { data } = useRoadmapStore();
+  const { data: list, error } = useApi<{ items: Activity[] }>(
+    `/api/extracurriculars?jobId=${encodeURIComponent(data.jobId ?? "")}`,
+  );
+  const { data: fallback } = useApi<{ items: Activity[] }>(
+    list && !list.items.length ? "/api/extracurriculars" : null,
+  );
+  // 직무에 연결된 활동이 없으면 전체 목록을 보여 준다
+  const activities = list?.items.length ? list.items : fallback?.items;
+  if (error) return <Notice error>{error.message}</Notice>;
+  if (!activities) return <p className="advisor-caption p-8">비교과 목록을 불러오는 중…</p>;
+  if (!activities.length) return <p className="advisor-caption p-8">등록된 비교과가 없습니다.</p>;
+  return <ActivityPlansView activities={activities} />;
+}
+
+function ActivityPlansView({ activities }: { activities: Activity[] }) {
+  const { data: state, me } = useRoadmapStore();
+  const { settings, semesters } = state;
   const [filter, setFilter] = useState("all");
   const [choice, select] = useState<Activity>(activities[0]);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailedMessage] = useState("");
   const [term, setTerm] = useState("");
   const [saved, setSaved] = useState(false);
-  const [failed, setFailed] = useState(false);
   const semester =
     semesters.find((s) => s.id === term) ?? semesters[1] ?? semesters[0];
   function matchesChoice(plan: { activityId?: string; title: string }) {
@@ -39,40 +79,28 @@ export function ActivityPlans() {
   const existing = semester && plansFor(semester).find(matchesChoice);
   function reset() {
     setSaved(false);
-    setFailed(false);
+    setFailedMessage("");
   }
   function choose(a: Activity) {
     select(a);
     reset();
   }
-  function add(memo: string) {
-    if (!semester) return;
-    const ok = savePrototype((state) => ({
-      ...state,
-      semesters: state.semesters.map((s) => {
-        if (s.id !== semester.id) return s;
-        const plans = plansFor(s);
-        const entry = {
-          activityId: choice.id,
-          title: choice.title,
-          memo: memo.trim(),
-        };
-        return {
-          ...s,
-          activityPlans: plans.some(matchesChoice)
-            ? plans.map((a) => (matchesChoice(a) ? entry : a))
-            : [...plans, entry],
-        };
-      }),
-    }));
-    setFailed(!ok);
-    setSaved(ok);
+  async function add(memo: string) {
+    if (!semester || pending) return;
+    setPending(true);
+    // 이미 담은 활동이면 메모만 바꾼다
+    const result = existing?.todoId
+      ? await roadmapActions.setTodoMemo(existing.todoId, memo)
+      : await roadmapActions.addActivity(semester.id, choice.id, memo);
+    setPending(false);
+    setFailedMessage(result.ok ? "" : result.error.message);
+    setSaved(result.ok);
   }
   return (
     <AdvisorShell
       title="직무 관련 비교과 추천"
       description={`${settings.job} · 활동을 선택해 로드맵에 담습니다.`}
-      studentSummary={studentSummary(settings)}
+      studentSummary={studentSummary(settings, currentGradeOf(me?.profile))}
       season="fall"
       pose={saved ? 5 : 14}
       actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}
@@ -111,9 +139,10 @@ export function ActivityPlans() {
               >
                 <ActivityTitle item={a} />
                 <p className="advisor-caption">
-                  {activityExamples[a.kind].description}
+                  {a.description ?? activityExamples[a.kind].description}
                 </p>
                 <div className="advisor-row">
+                  {a.link && (
                   <a
                     href={a.link}
                     target="_blank"
@@ -123,6 +152,7 @@ export function ActivityPlans() {
                   >
                     출처 보기
                   </a>
+                  )}
                   <button
                     className={`advisor-tab advisor-tab-soft ${choice.id === a.id ? "is-active" : ""}`}
                     aria-pressed={choice.id === a.id}
@@ -174,9 +204,8 @@ export function ActivityPlans() {
                 name="memo"
                 id="activity-memo"
                 maxLength={1000}
-                defaultValue={
-                  existing?.memo ?? activityExamples[choice.kind].memo
-                }
+                defaultValue={existing?.memo ?? ""}
+                placeholder={`예) ${activityExamples[choice.kind].memo}`}
                 onChange={reset}
               />
             </Field>
@@ -186,16 +215,16 @@ export function ActivityPlans() {
               </Notice>
             ) : (
               <div>
-                <Button type="submit" disabled={!semester}>
-                  비교과 계획에 추가
+                <Button type="submit" disabled={!semester || pending}>
+                  {pending
+                    ? "저장 중…"
+                    : existing
+                      ? "계획 메모 저장"
+                      : "비교과 계획에 추가"}
                 </Button>
               </div>
             )}
-            {failed && (
-              <Notice error>
-                저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.
-              </Notice>
-            )}
+            {failed && <Notice error>{failed}</Notice>}
             <div className="advisor-inset">
               <strong>외부 정보 확인</strong>
               <p className="advisor-caption">
@@ -213,7 +242,14 @@ function ActivityTitle({ item }: { item: Activity }) {
     <>
       <h3 className="font-bold">{item.title}</h3>
       <p className="advisor-caption">
-        {item.source} · {activityExamples[item.kind].sourceType} 예시
+        {[
+          item.source,
+          activityTypes[item.kind],
+          STATUS_TEXT[item.status] +
+            (item.applyEnd ? ` (~${item.applyEnd})` : ""),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
     </>
   );

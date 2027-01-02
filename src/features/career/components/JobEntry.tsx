@@ -1,24 +1,78 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { api, useApi, toApiError } from "@/lib/client/api";
+import { RoadmapGate } from "@/features/roadmap/components/RoadmapGate";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Checkbox, Dialog, Select } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Checkbox,
+  Dialog,
+  Notice,
+  Select,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { updatePrototype } from "@/features/roadmap/model/prototype-store";
 import {
-  jobsResponse,
-  TRACK_OPTIONS,
-} from "@/features/roadmap/model/mock-data";
-import {
-  interests,
-  courseOptions,
-  quickJobs,
-  recommendJobs,
+  updateDraft,
+  useRoadmapStore,
   type Job,
-} from "../model/job-recommendations";
+} from "@/features/roadmap/model/prototype-store";
+import { TRACK_OPTIONS } from "@/features/roadmap/model/mock-data";
+import { interests, quickJobs } from "../model/job-recommendations";
 
-type Result = ReturnType<typeof recommendJobs>;
+// POST /api/jobs/recommend 응답
+type Result = {
+  recommendations: {
+    job: Job;
+    reason: string;
+    firstProject: string | null;
+  }[];
+  basis: {
+    interest: string | null;
+    track: { id: string; name: string } | null;
+    courses: { id: string; name: string }[];
+  };
+};
 type Detail = { job: Job; reason?: string; firstProject?: string | null };
+// 이수 기록이 없을 때 고를 수 있는 1학년 기초 과목(실제 과목 코드)
+const BASIC_COURSES = [
+  { id: "CTE0001", name: "컴퓨터프로그래밍" },
+  { id: "V020001", name: "객체지향언어1" },
+];
+
+export function JobEntry() {
+  return (
+    <RoadmapGate allowEmpty>
+      <JobEntryView />
+    </RoadmapGate>
+  );
+}
+
+function JobEntryView() {
+  const { jobs: allJobs } = useRoadmapStore();
+  const { data: completed } = useApi<{ items: { courseId: string; name: string }[] }>(
+    "/api/me/completed-courses",
+  );
+  const taken = completed?.items.length
+    ? [...new Map(completed.items.map((c) => [c.courseId, { id: c.courseId, name: c.name }])).values()]
+    : BASIC_COURSES;
+  const courseOptions = [
+    ...(taken.length > 1
+      ? [{ name: `${taken[0].name} 외 ${taken.length - 1}과목`, ids: taken.map((c) => c.id) }]
+      : []),
+    ...taken.map((course) => ({ name: course.name, ids: [course.id] })),
+  ];
+  return <JobExplorer key={courseOptions[0].ids.join(",")} allJobs={allJobs} courseOptions={courseOptions} />;
+}
+
+function JobExplorer({
+  allJobs,
+  courseOptions,
+}: {
+  allJobs: Job[];
+  courseOptions: { name: string; ids: string[] }[];
+}) {
 const filters = [
   {
     key: "interest",
@@ -39,8 +93,6 @@ const filters = [
     })),
   },
 ] as const;
-
-export function JobEntry() {
   const router = useRouter();
   const heading = useRef<HTMLSpanElement>(null);
   const [query, setQuery] = useState("");
@@ -56,21 +108,22 @@ export function JobEntry() {
     trackId: interests[0].track,
     courseIds: courseOptions[0].ids.join(","),
   });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
   const canRecommend = Object.values(enabled).some(Boolean);
   const keyword = query.toLowerCase().replace(/\s/g, "");
-  const jobs = jobsResponse.items.filter((job) =>
-    keyword
-      ? [job.name, job.description, ...job.skills].some((value) =>
-          value.toLowerCase().replace(/\s/g, "").includes(keyword),
-        )
-      : quickJobs.includes(job.id),
-  );
+  const jobs = allJobs
+    .filter((job) => job.id !== "test-job")
+    .filter((job) =>
+      keyword
+        ? [job.name, job.description ?? "", ...(job.skills ?? [])].some(
+            (value) => value.toLowerCase().replace(/\s/g, "").includes(keyword),
+          )
+        : quickJobs.includes(job.id),
+    );
 
   function plan(job: Job) {
-    updatePrototype((current) => ({
-      ...current,
-      settings: { ...current.settings, job: job.name },
-    }));
+    updateDraft((current) => ({ ...current, job: job.name }));
     router.push(ROUTES.CAREER_SETUP);
   }
   function changePanel(next: Result | null) {
@@ -78,14 +131,25 @@ export function JobEntry() {
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: "nearest" });
   }
-  function recommend() {
-    changePanel(
-      recommendJobs({
-        interest: enabled.interest ? values.interest : undefined,
-        trackId: enabled.trackId ? values.trackId : undefined,
-        courseIds: enabled.courseIds ? values.courseIds.split(",") : undefined,
-      }),
-    );
+  async function recommend() {
+    setPending(true);
+    setError("");
+    try {
+      const result = await api<Result>("/api/jobs/recommend", {
+        method: "POST",
+        body: {
+          interest: enabled.interest ? values.interest : undefined,
+          trackId: enabled.trackId ? values.trackId : undefined,
+          courseIds: enabled.courseIds ? values.courseIds.split(",") : undefined,
+        },
+        timeoutMs: 60000,
+      });
+      changePanel(result);
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setPending(false);
+    }
   }
   return (
     <EntryShell
@@ -170,11 +234,14 @@ export function JobEntry() {
                 </div>
               </div>
             ))}
-            <Button onClick={recommend} disabled={!canRecommend}>
-              {canRecommend
-                ? "AI 직무 추천받기"
-                : "추천 조건을 하나 이상 선택해 주세요"}
+            <Button onClick={recommend} disabled={!canRecommend || pending}>
+              {pending
+                ? "AI가 직무를 고르는 중…"
+                : canRecommend
+                  ? "AI 직무 추천받기"
+                  : "추천 조건을 하나 이상 선택해 주세요"}
             </Button>
+            {error && <Notice error>{error}</Notice>}
           </div>
         )}
         <div className="job-divider">또는 직접 찾아보기</div>
@@ -214,7 +281,7 @@ export function JobEntry() {
         <Dialog
           open
           title={detail.job.name}
-          description={detail.job.description}
+          description={detail.job.description ?? undefined}
           onClose={() => setDetail(null)}
           footer={
             <>
@@ -235,7 +302,7 @@ export function JobEntry() {
           )}
           <div>
             <strong>관련 역량</strong>
-            <p>{detail.job.skills.join(" · ")}</p>
+            <p>{(detail.job.skills ?? []).join(" · ")}</p>
           </div>
           {detail.firstProject && (
             <div>

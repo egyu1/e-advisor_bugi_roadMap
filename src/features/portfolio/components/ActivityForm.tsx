@@ -3,7 +3,11 @@ import { Bugi } from "@/components/layout/AdvisorShell";
 import { Button, Checkbox } from "@/components/ui";
 import { Overlay, Picture } from "./ActivityDetail";
 import { kinds, labels, terms, type Activity } from "../model/portfolio-mock";
-import { readFile, linked, nameOf, termOf, webUrl } from "../model/activities";
+import { linked, nameOf, termOf, webUrl } from "../model/activities";
+import { uploadFile } from "../model/portfolio-store";
+import { toApiError } from "@/lib/client/api";
+
+const MAX_BYTES = 4 * 1024 * 1024;
 
 export function ActivityForm({
   item,
@@ -15,7 +19,7 @@ export function ActivityForm({
   item: Activity;
   items: Activity[];
   close: () => void;
-  save: (activity: Activity, ids: string[]) => void;
+  save: (activity: Activity, ids: string[]) => void | Promise<void>;
   error: string;
 }) {
   const [a, set] = useState(item),
@@ -54,17 +58,25 @@ export function ActivityForm({
     try {
       if (photo && !/^image\/(jpeg|png|webp)$/.test(file.type))
         throw Error("JPG, PNG, WebP 사진을 선택해 주세요.");
-      const src = await readFile(file);
+      if (!photo && !/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))
+        throw Error("PDF 또는 JPG, PNG, WebP 파일을 선택해 주세요.");
+      if (file.size > MAX_BYTES) throw Error("파일당 4MB까지 올릴 수 있습니다.");
+      // 서버에 먼저 올리고, 활동을 저장할 때 fileId 로 연결한다.
+      const uploaded = await uploadFile(file);
+      const src = uploaded.url ?? undefined;
       set((prev) =>
         photo
           ? {
               ...prev,
-              photos: [...(prev.photos ?? []), { src, caption: file.name }],
+              photos: [
+                ...(prev.photos ?? []),
+                { src, caption: file.name.replace(/\.[^.]+$/, ""), fileId: uploaded.fileId },
+              ],
             }
-          : { ...prev, file: { src, name: file.name } },
+          : { ...prev, file: { src, name: uploaded.fileName, fileId: uploaded.fileId } },
       );
     } catch (e) {
-      warn(String(e));
+      warn(e instanceof Error && !("status" in e) ? e.message : toApiError(e).message);
     } finally {
       pending(false);
     }
@@ -85,10 +97,7 @@ export function ActivityForm({
             return warn("종료일은 시작일보다 빠를 수 없습니다.");
           if (a.kind === "project" && !a.description?.trim())
             return warn("주요 기여를 입력해 주세요.");
-          save(
-            { ...a, title: a.title.trim(), id: a.id || crypto.randomUUID() },
-            ids,
-          );
+          void save({ ...a, title: a.title.trim() }, ids);
         }}
       >
         {editing && a.kind === "award" && (
@@ -217,6 +226,7 @@ export function ActivityForm({
                 <input
                   type="file"
                   disabled={busy}
+                  accept="application/pdf,image/png,image/jpeg,image/webp"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) void attach(f, false);
@@ -294,7 +304,20 @@ export function ActivityForm({
             </div>
             <div className="pf-pair">
               {field("organizer", "주최 기관")}
-              {field("team", "수상 구분")}
+              <label>
+                수상 구분
+                <select
+                  required
+                  value={a.team ?? ""}
+                  onChange={(e) => set({ ...a, team: e.target.value })}
+                >
+                  <option value="" disabled>
+                    선택해 주세요
+                  </option>
+                  <option value="개인">개인</option>
+                  <option value="팀">팀</option>
+                </select>
+              </label>
             </div>
             <label>
               출품작 (선택)　
@@ -355,7 +378,7 @@ export function ActivityForm({
             취소
           </Button>
           <Button type="submit" disabled={busy}>
-            {editing ? "변경 저장" : "추가하기"}
+            {busy ? "파일 올리는 중…" : editing ? "변경 저장" : "추가하기"}
           </Button>
         </div>
       </form>

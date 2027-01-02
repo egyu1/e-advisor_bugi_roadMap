@@ -2,6 +2,7 @@ import { offeringStatus } from "@/lib/terms";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button } from "@/components/ui";
 import {
+  CATEGORY_LABELS,
   courseById,
   termLabel,
   semesterCredits,
@@ -33,8 +34,8 @@ export function PlannerSteps({
   next: string;
   limit: number;
   change: (step: PlannerStep | null) => void;
-  add: () => void;
-  move: (from: string, id: string, to: string) => void;
+  add: () => void | Promise<void>;
+  move: (from: string, id: string, to: string) => void | Promise<void>;
   save: () => void;
 }) {
   const close = () => change(null);
@@ -114,7 +115,7 @@ export function PlannerSteps({
         <EntryShell
           section="과목 이동"
           title={`${course.name}${particle(course.name)} 옮길 학기`}
-          description={`${termLabel(step.from)} · ${course.category === "전필" ? "전공필수" : course.category === "전선" ? "전공선택" : "교양"} ${course.credits}학점`}
+          description={`${termLabel(step.from)} · ${CATEGORY_LABELS[course.category]} ${course.credits}학점`}
         >
           {semesters
             .filter((s) => s.id !== step.from)
@@ -125,7 +126,8 @@ export function PlannerSteps({
                 onClick={() => move(step.from, course.id, s.id)}
               >
                 {termLabel(s.id)}　·　
-                {offeringStatus(course.offerings, s.id) !== "none"
+                {!course.offerings.length ||
+                offeringStatus(course.offerings, s.id) !== "none"
                   ? `${semesterCredits(s)} / ${s.creditLimit}학점`
                   : "미개설"}
               </Button>

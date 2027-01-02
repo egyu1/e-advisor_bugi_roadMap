@@ -13,27 +13,29 @@ import {
   Notice,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import {
-  usePrototype,
-  updatePrototype,
-  savePrototype,
-} from "../model/prototype-store";
+import { roadmapActions, usePrototype } from "../model/prototype-store";
 import {
   plansFor,
   courseById,
   semesterCredits,
   termLabel,
   nextTerm,
+  STATUS_LABELS,
 } from "../model/prototype-data";
 import { creditLimits } from "../model/mock-data";
 import { GraduationSummary } from "./GraduationSummary";
+import { RoadmapGate } from "./RoadmapGate";
 import { RoadmapTabs } from "./RoadmapTabs";
 
 import { PlannerSteps, particle, type PlannerStep } from "./PlannerSteps";
 
 export function RoadmapPlanner() {
   const params = useSearchParams();
-  return <RoadmapPlannerView key={params.toString()} />;
+  return (
+    <RoadmapGate>
+      <RoadmapPlannerView key={params.toString()} />
+    </RoadmapGate>
+  );
 }
 
 function RoadmapPlannerView() {
@@ -65,31 +67,25 @@ function RoadmapPlannerView() {
     ? nextTerm(state.semesters[state.semesters.length - 1].id)
     : state.settings.startTerm;
 
-  function addSemester() {
+  async function addSemester() {
     setStep(null);
     if (state.semesters.length >= maxTerms) {
       setError(`최대 ${maxTerms}학기까지 추가할 수 있습니다.`);
       return;
     }
     const id = nextSemester;
-    updatePrototype((current) => ({
-      ...current,
-      semesters: [
-        ...current.semesters,
-        {
-          id,
-          creditLimit: current.settings.creditLimit,
-          courses: [],
-          memo: "",
-        },
-      ],
-    }));
+    const result = await roadmapActions.addTerm(id, state.settings.creditLimit);
+    if (!result.ok) {
+      setMessage("");
+      setError(result.error.message);
+      return;
+    }
     setExpanded([...openTerms, id]);
     setError("");
     setMessage("");
     setStep({ kind: "added" });
   }
-  function moveCourse(fromId: string, courseId: string, toId: string) {
+  async function moveCourse(fromId: string, courseId: string, toId: string) {
     const source = state.semesters.find((s) => s.id === fromId);
     const destination = state.semesters.find((s) => s.id === toId);
     const item = source?.courses.find((c) => c.courseId === courseId);
@@ -100,7 +96,10 @@ function RoadmapPlannerView() {
     const course = courseById(courseId);
     const total = semesterCredits(destination) + course.credits;
     const request = { kind: "move" as const, from: fromId, courseId };
-    if (offeringStatus(course.offerings, toId) === "none") {
+    if (
+      course.offerings.length &&
+      offeringStatus(course.offerings, toId) === "none"
+    ) {
       setStep({
         ...request,
         issue: {
@@ -122,16 +121,33 @@ function RoadmapPlannerView() {
       });
       return;
     }
-    updatePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === fromId
-          ? { ...s, courses: s.courses.filter((c) => c.courseId !== courseId) }
-          : s.id === toId
-            ? { ...s, courses: [...s.courses, item] }
-            : s,
-      ),
-    }));
+    const result = item.todoId
+      ? await roadmapActions.moveTodo(item.todoId, toId)
+      : null;
+    if (!result?.ok) {
+      const e = result?.error;
+      setStep({
+        ...request,
+        issue: {
+          section:
+            e?.code === "course_not_offered"
+              ? "미개설"
+              : e?.code === "credit_limit_exceeded"
+                ? "학점 상한"
+                : e?.code === "conflict"
+                  ? "중복"
+                  : "이동 실패",
+          title:
+            e?.code === "course_not_offered"
+              ? "이 학기에는 열리지 않아요"
+              : e?.code === "conflict"
+                ? "이미 그 학기에 담긴 과목이에요"
+                : "과목을 옮기지 못했어요",
+          description: e?.message ?? "잠시 후 다시 시도해 주세요.",
+        },
+      });
+      return;
+    }
     setError("");
     setMessage("");
     setExpanded([...new Set([...openTerms, toId])]);
@@ -141,28 +157,25 @@ function RoadmapPlannerView() {
       description: `${termLabel(fromId)}　${semesterCredits(source)} → ${semesterCredits(source) - course.credits}학점\n${termLabel(toId)}　${semesterCredits(destination)} → ${total}학점`,
     });
   }
-  function removeCourse(term: string, id: string) {
-    updatePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === term
-          ? { ...s, courses: s.courses.filter((c) => c.courseId !== id) }
-          : s,
-      ),
-    }));
+  async function removeCourse(term: string, id: string) {
+    const todoId = state.semesters
+      .find((s) => s.id === term)
+      ?.courses.find((c) => c.courseId === id)?.todoId;
+    if (!todoId) return;
+    const result = await roadmapActions.deleteTodo(todoId);
+    if (!result.ok) {
+      setMessage("");
+      setError(result.error.message);
+      return;
+    }
     setError("");
     setMessage(`${courseById(id).name}을 계획에서 삭제했습니다.`);
   }
+  // 바꿀 때마다 서버에 바로 저장하므로 저장 버튼은 저장 완료를 알려 준다.
   function save() {
-    setStep(null);
-    if (savePrototype()) {
-      setError("");
-      setMessage("");
-      setStep({ kind: "saved" });
-    } else
-      setError(
-        "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.",
-      );
+    setError("");
+    setMessage("");
+    setStep({ kind: "saved" });
   }
   if (step)
     return (
@@ -262,6 +275,8 @@ function RoadmapPlannerView() {
                               <div className="advisor-course-tools">
                                 <span>
                                   {course.category} · {course.credits}학점
+                                  {item.status !== "planned" &&
+                                    ` · ${STATUS_LABELS[item.status]}`}
                                 </span>
                                 <button
                                   type="button"
@@ -303,7 +318,7 @@ function RoadmapPlannerView() {
                   </div>
                 )}
                 {plansFor(semester).map((plan) => (
-                  <div key={plan.title} className="advisor-inset mt-3">
+                  <div key={plan.todoId ?? plan.title} className="advisor-inset mt-3">
                     <strong>비교과 · {plan.title}</strong>
                     {plan.memo && (
                       <p className="advisor-caption">{plan.memo}</p>
@@ -331,18 +346,16 @@ function RoadmapPlannerView() {
                           );
                           return;
                         }
-                        updatePrototype((current) => ({
-                          ...current,
-                          semesters: current.semesters.map((s) =>
-                            s.id === semester.id
-                              ? { ...s, creditLimit: limit }
-                              : s,
-                          ),
-                        }));
-                        setError("");
+                        void roadmapActions
+                          .setTermLimit(semester.id, limit)
+                          .then((result) =>
+                            setError(result.ok ? "" : result.error.message),
+                          );
                       }}
                     >
-                      {creditLimits.map((limit) => (
+                      {[...new Set([...creditLimits, semester.creditLimit])]
+                        .sort((a, b) => a - b)
+                        .map((limit) => (
                         <option value={limit} key={limit}>
                           {limit}학점
                         </option>

@@ -1,45 +1,92 @@
 "use client";
-import { useActivities } from "../model/portfolio-store";
+import { usePortfolioStore } from "../model/portfolio-store";
 import "@/styles/portfolio-export.css";
 
-import { splitPortfolio, validationError } from "../model/portfolio-api";
 import { useState } from "react";
 import { Button, ButtonLink, Checkbox, Dialog } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { jobsResponse } from "@/features/roadmap/model/mock-data";
 import {
   student,
-  samplePortfolio,
-  posting,
   labels,
   kinds,
   type Activity,
   type Kind,
 } from "../model/portfolio-mock";
 import { entryName, month, nameOf, webUrl } from "../model/activities";
-import { analyze, numberLabel, recommend } from "../model/export";
+import { numberLabel } from "../model/export";
 import { PortfolioShell } from "./PortfolioShell";
 import { PortfolioDocument } from "./PortfolioDocument";
-import { readFile } from "../model/activities";
+import { PortfolioGate } from "./PortfolioGate";
 import { Picture } from "./ActivityDetail";
 import { Bugi } from "@/components/layout/AdvisorShell";
+import { api, toApiError } from "@/lib/client/api";
+
+// POST /api/portfolios/recommend 응답
+type Analysis = {
+  companyName: string | null;
+  jobTitle: string | null;
+  responsibilities: string[];
+  qualifications: string[];
+  preferredQualifications: string[];
+  sourceUrl: string | null;
+};
+type RecommendResult = {
+  analysis: Analysis | null;
+  recommendations: { activityId: string; reason: string }[];
+};
+// 화면에 보여 주는 공고 분석
+type PostingView = {
+  url: string;
+  title: string;
+  job: string;
+  details: Record<string, string>;
+  raw: Analysis;
+};
+function toPostingView(a: Analysis, fallbackJob: string): PostingView {
+  const details: Record<string, string> = {};
+  if (a.responsibilities.length) details["주요 업무"] = a.responsibilities.join(" · ");
+  if (a.qualifications.length) details["자격 요건"] = a.qualifications.join(" · ");
+  if (a.preferredQualifications.length)
+    details["우대 사항"] = a.preferredQualifications.join(" · ");
+  return {
+    url: a.sourceUrl ?? "",
+    title:
+      [a.companyName, a.jobTitle].filter(Boolean).join("　/　") || "입력한 채용 공고",
+    job: a.jobTitle || fallbackJob,
+    details,
+    raw: a,
+  };
+}
+const MAX_ITEMS = 12;
 
 type Step = "input" | "direct" | "recommended" | "matched" | "draft" | "final";
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
 export function PortfolioPreview() {
-  const items = useActivities();
+  return (
+    <PortfolioGate>
+      <PortfolioPreviewView />
+    </PortfolioGate>
+  );
+}
+
+function PortfolioPreviewView() {
+  const { items, jobs, jobId: myJobId } = usePortfolioStore();
+  const [busy, setBusy] = useState("");
+  const [suggested, setSuggested] = useState<string[]>([]);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [postingText, setPostingText] = useState("");
   const [step, setStep] = useState<Step>("input");
   function go(next: Step) {
     setStep(next);
     window.scrollTo(0, 0);
   }
-  const [url, setUrl] = useState(posting.url),
+  const [url, setUrl] = useState(""),
     [body, setBody] = useState(""),
     [manual, setManual] = useState(false);
   const [linkUnavailable, setLinkUnavailable] = useState(false);
-  const [analysis, setAnalysis] = useState<ReturnType<typeof analyze>>();
+  const [analysis, setAnalysis] = useState<PostingView>();
   const [job, setJob] = useState(student.job);
   const [manualSelection, rememberSelection] = useState<string[] | null>(null);
   const [ids, select] = useState<string[] | null>(null);
@@ -54,12 +101,21 @@ export function PortfolioPreview() {
   const [error, warn] = useState("");
   const [expanded, expand] = useState(false);
   const [previous, back] = useState<Step>("direct");
-  const selected = ids ?? items.filter((a) => a.selected).map((a) => a.id);
-  const suggested = recommend(
-    items,
-    job,
-    analysis ? Object.values(analysis.details).join(" ") : "",
-  );
+  const selected = ids ?? [];
+  const jobIdOf = (name: string) =>
+    jobs.find((j) => j.name === name)?.id ?? (name === student.job ? myJobId : null);
+  /** 활동 추천(POST /api/portfolios/recommend). 성공하면 추천 활동 ID 를 돌려준다. */
+  async function requestRecommend(body: Record<string, unknown>) {
+    const result = await api<RecommendResult>("/api/portfolios/recommend", {
+      method: "POST",
+      body: { ...body, maxRecommendations: 6 },
+      timeoutMs: 60000,
+    });
+    const ids = result.recommendations.map((r) => r.activityId);
+    setSuggested(ids);
+    setReasons(Object.fromEntries(result.recommendations.map((r) => [r.activityId, r.reason])));
+    return { ids, analysis: result.analysis };
+  }
   const chosen = items
     .filter((a) => selected.includes(a.id))
     .map((a) => ({
@@ -108,9 +164,51 @@ export function PortfolioPreview() {
       "장",
     "외부에서 열 수 있는 자료 링크",
   ];
-  const documentTitle =
-    job === student.job ? samplePortfolio.title : job + " 포트폴리오";
-  function start() {
+  const documentTitle = job + " 포트폴리오";
+  async function start() {
+    if (chosen.length > MAX_ITEMS) {
+      warn(`포트폴리오에는 최대 ${MAX_ITEMS}건까지 담을 수 있어요.`);
+      return;
+    }
+    warn("");
+    // 공고 맞춤이면 AI 초안(POST /api/portfolios/draft)으로 자기소개와 프로젝트 문구를 채운다.
+    if (analysis) {
+      setBusy("draft");
+      try {
+        const targetJobId = jobIdOf(job);
+        const result = await api<{
+          intro: string;
+          items: { activityId: string; summary: string; problem: string; description: string; result: string }[];
+        }>("/api/portfolios/draft", {
+          method: "POST",
+          body: {
+            activityIds: chosen.map((a) => a.id),
+            ...(targetJobId ? { targetJobId } : {}),
+            analysis: analysis.raw,
+            ...(postingText ? { jobPostingText: postingText } : {}),
+          },
+          timeoutMs: 90000,
+        });
+        setIntro(result.intro || null);
+        setDraft(
+          Object.fromEntries(
+            result.items.map((d) => [
+              d.activityId,
+              {
+                problem: d.problem || undefined,
+                description: d.description || undefined,
+                result: d.result || undefined,
+              },
+            ]),
+          ),
+        );
+      } catch (err) {
+        warn(toApiError(err).message);
+        setBusy("");
+        return;
+      }
+      setBusy("");
+    }
     back(step);
     setPage(analysis && projects.length ? 1 : 0);
     go("draft");
@@ -176,20 +274,67 @@ export function PortfolioPreview() {
   }
   const introduction =
     intro ??
-    (job === student.job && projects.some((p) => p.selected)
-      ? (samplePortfolio.intro ?? "")
-      : job +
-        " 직무를 목표로 " +
-        chosen.map(nameOf).join(", ") +
-        " 경험을 쌓았습니다.");
-  const { portfolio } = splitPortfolio(
-    { ...samplePortfolio, title: documentTitle, intro: introduction },
-    chosen.map((a) => ({ ...a, title: nameOf(a), selected: true })),
-  );
-  const invalid = validationError(portfolio);
+    job +
+      " 직무를 목표로 " +
+      chosen.map(nameOf).join(", ") +
+      " 경험을 쌓았습니다.";
+  const portfolio = { title: documentTitle, intro: introduction };
+  const invalid =
+    introduction.length > 5000
+      ? "자기소개는 5000자 이내로 입력해 주세요."
+      : chosen.length > MAX_ITEMS
+        ? `포트폴리오에는 최대 ${MAX_ITEMS}건까지 담을 수 있어요.`
+        : null;
+  /** 서버에서 PDF 를 만들어 내려받는다(POST /api/portfolios/export). */
+  async function exportPdf() {
+    setBusy("export");
+    warn("");
+    try {
+      const targetJobId = jobIdOf(job);
+      const blob = await api<Blob>("/api/portfolios/export", {
+        method: "POST",
+        blob: true,
+        timeoutMs: 90000,
+        body: {
+          title: documentTitle,
+          purpose: analysis ? "job-posting" : "career",
+          ...(targetJobId ? { targetJobId } : {}),
+          intro: introduction,
+          items: chosen.map((a) => ({
+            activityId: a.id,
+            ...(a.kind === "project"
+              ? {
+                  problem: a.problem || undefined,
+                  description: a.description || undefined,
+                  result: a.result || undefined,
+                  selectedPhotoIds: (a.photos ?? []).flatMap((p) => (p.fileId ? [p.fileId] : [])),
+                  includeAttachment: !!a.file,
+                  includeLink: !!a.link,
+                }
+              : { includeLink: !!a.link }),
+          })),
+        },
+      });
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = student.name + "_" + documentTitle.replaceAll(" ", "_") + ".pdf";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 10000);
+      finish(true);
+    } catch (err) {
+      warn(toApiError(err).message);
+    } finally {
+      setBusy("");
+    }
+  }
   const create = (
-    <Button disabled={!chosen.length} onClick={start}>
-      {analysis ? "AI 맞춤 초안 만들기" : "선택한 기록으로 초안 만들기"}
+    <Button disabled={!chosen.length || !!busy} onClick={() => void start()}>
+      {busy === "draft"
+        ? "AI가 초안을 쓰는 중…"
+        : analysis
+          ? "AI 맞춤 초안 만들기"
+          : "선택한 기록으로 초안 만들기"}
     </Button>
   );
   return (
@@ -260,11 +405,12 @@ export function PortfolioPreview() {
             )}
             <small>
               {manual && linkUnavailable
-                ? "이 링크는 목업에서 읽을 수 없어요. 공고 내용을 직접 붙여 넣어 주세요."
+                ? "이 링크는 읽을 수 없었어요. 공고 내용을 직접 붙여 넣어 주세요."
                 : manual
-                  ? "입력한 공고 내용을 바탕으로 예시 추천을 제공합니다."
+                  ? "입력한 공고 내용을 AI가 분석해 기록을 추천합니다."
                   : "링크를 읽지 못하면 공고 내용을 직접 붙여 넣어 주세요."}
             </small>
+            {error && step === "input" && <p role="alert">{error}</p>}
             <div>
               <Button variant="secondary" onClick={() => setManual(!manual)}>
                 {manual ? "공고 링크 입력" : "공고 내용 직접 입력"}
@@ -282,31 +428,38 @@ export function PortfolioPreview() {
                 공고 없이 만들기
               </button>
               <Button
-                disabled={manual ? !body.trim() : !webUrl(url)}
-                onClick={() => {
-                  if (!manual && url.trim() !== posting.url) {
-                    setLinkUnavailable(true);
-                    setManual(true);
-                    return;
+                disabled={(manual ? !body.trim() : !webUrl(url)) || !!busy}
+                onClick={async () => {
+                  setBusy("recommend");
+                  warn("");
+                  try {
+                    const targetJobId = jobIdOf(student.job);
+                    const text = manual ? body.trim().slice(0, 8000) : "";
+                    const result = await requestRecommend({
+                      ...(manual ? { jobPostingText: text } : { jobPostingUrl: url.trim() }),
+                      ...(targetJobId ? { targetJobId } : {}),
+                    });
+                    if (!result.analysis) throw new Error("공고를 분석하지 못했어요.");
+                    const view = toPostingView(result.analysis, student.job);
+                    setPostingText(text);
+                    setAnalysis(view);
+                    // 공고 직무명이 직무 목록에 있으면 그 직무로, 없으면 내 목표 직무로 만든다
+                    setJob(jobs.some((j) => j.name === view.job) ? view.job : student.job);
+                    select(result.ids);
+                    expand(false);
+                    go("matched");
+                  } catch (err) {
+                    const e = toApiError(err);
+                    if (e.code === "posting_unreadable") {
+                      setLinkUnavailable(true);
+                      setManual(true);
+                    } else warn(err instanceof Error && !("status" in err) ? err.message : e.message);
+                  } finally {
+                    setBusy("");
                   }
-                  const result = analyze(
-                    manual ? "" : url.trim(),
-                    manual ? body : "",
-                  );
-                  setAnalysis(result);
-                  setJob(result.job);
-                  select(
-                    recommend(
-                      items,
-                      result.job,
-                      Object.values(result.details).join(" "),
-                    ),
-                  );
-                  expand(false);
-                  go("matched");
                 }}
               >
-                공고 맞춤 AI 추천받기
+                {busy === "recommend" ? "AI가 공고를 읽는 중…" : "공고 맞춤 AI 추천받기"}
               </Button>
             </div>
           </section>
@@ -373,7 +526,7 @@ export function PortfolioPreview() {
                     >
                       {a.title}
                     </Checkbox>
-                    <b className="pf-link">{a.reason || a.role}</b>
+                    <b className="pf-link">{reasons[a.id] || a.role}</b>
                   </div>
                   {options(a)}
                 </div>
@@ -440,31 +593,52 @@ export function PortfolioPreview() {
               value={job}
               onChange={(e) => {
                 setJob(e.target.value);
-                if (step === "recommended")
-                  select(recommend(items, e.target.value));
+                if (step === "recommended") {
+                  select(manualSelection);
+                  go("direct");
+                }
               }}
             >
-              {jobsResponse.items.map((j) => (
+              {!jobs.some((j) => j.name === job) && <option>{job}</option>}
+              {jobs.map((j) => (
                 <option key={j.id}>{j.name}</option>
               ))}
             </select>
             <Button
-              onClick={() => {
+              disabled={!!busy}
+              onClick={async () => {
                 if (step === "recommended") {
                   select(manualSelection);
                   go("direct");
-                } else {
+                  return;
+                }
+                const targetJobId = jobIdOf(job);
+                if (!targetJobId) {
+                  warn("직무 목록에서 희망 직무를 골라 주세요.");
+                  return;
+                }
+                setBusy("recommend");
+                warn("");
+                try {
+                  const result = await requestRecommend({ targetJobId });
                   rememberSelection(ids);
-                  select(suggested);
+                  select(result.ids);
                   go("recommended");
+                } catch (err) {
+                  warn(toApiError(err).message);
+                } finally {
+                  setBusy("");
                 }
               }}
             >
-              {step === "recommended"
-                ? "직접 선택으로 돌아가기"
-                : "AI로 기록 추천받기"}
+              {busy === "recommend"
+                ? "AI가 기록을 고르는 중…"
+                : step === "recommended"
+                  ? "직접 선택으로 돌아가기"
+                  : "AI로 기록 추천받기"}
             </Button>
           </div>
+          {error && <p role="alert">{error}</p>}
           <div className="pf-groups">{kinds.map(choices)}</div>
           <div className="pf-between pf-end">
             <h3>총 {chosen.length}건 선택</h3>
@@ -534,39 +708,7 @@ export function PortfolioPreview() {
                 />
                 <small>입력한 기록과 맞는지 확인해 주세요.</small>
                 <div className="pf-between">
-                  {projects.length > 0 && (
-                    <label className="pf-upload">
-                      사진 변경
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0],
-                            p = current ?? projects[0];
-                          if (!file || !file.type.startsWith("image/")) return;
-                          try {
-                            const src = await readFile(file);
-                            setDraft({
-                              ...draft,
-                              [p.id]: {
-                                ...draft[p.id],
-                                photos: [
-                                  { src, caption: file.name },
-                                  ...(p.photos ?? []).slice(1),
-                                ],
-                              },
-                            });
-                            hidePhotos(
-                              hiddenPhotos.filter((id) => id !== p.id),
-                            );
-                            warn("");
-                          } catch (err) {
-                            warn(String(err));
-                          }
-                        }}
-                      />
-                    </label>
-                  )}
+                  <small>사진은 학기별 보기에서 활동을 수정해 바꿀 수 있어요.</small>
                   <Button type="submit">수정 적용</Button>
                 </div>
                 {error && <p role="alert">{error}</p>}
@@ -586,26 +728,20 @@ export function PortfolioPreview() {
               ))}
             </div>
             {final ? (
-              <Button
-                disabled={
-                  !!invalid ||
-                  !chosen.length ||
-                  !checks.every((c) => checked.includes(c))
-                }
-                onClick={() => {
-                  const previousTitle = document.title;
-                  document.title =
-                    student.name + "_" + documentTitle.replaceAll(" ", "_");
-                  try {
-                    window.print();
-                  } finally {
-                    document.title = previousTitle;
-                    finish(true);
+              <>
+                <Button
+                  disabled={
+                    !!invalid ||
+                    !!busy ||
+                    !chosen.length ||
+                    !checks.every((c) => checked.includes(c))
                   }
-                }}
-              >
-                PDF 내보내기
-              </Button>
+                  onClick={() => void exportPdf()}
+                >
+                  {busy === "export" ? "PDF 만드는 중…" : "PDF 내보내기"}
+                </Button>
+                {error && <p role="alert">{error}</p>}
+              </>
             ) : (
               <Button
                 disabled={!!invalid}
@@ -655,9 +791,7 @@ export function PortfolioPreview() {
           <strong>
             {student.name}_{documentTitle.replaceAll(" ", "_")}.pdf
           </strong>
-          <small>
-            인쇄 창에서 PDF로 저장을 선택한 경우 저장 위치를 확인해 주세요.
-          </small>
+          <small>내려받은 파일은 브라우저의 다운로드 폴더에서 확인해 주세요.</small>
         </div>
       </Dialog>
     </PortfolioShell>

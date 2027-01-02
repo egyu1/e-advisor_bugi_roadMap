@@ -2,9 +2,66 @@ import { roadmapResponse } from "./roadmap-mock";
 import { majors } from "./mock-data";
 import {
   semesterCredits,
-  courseById,
+  sampleCourseById as courseById,
   type PreviewState,
 } from "./prototype-data";
+import { useApi } from "@/lib/client/api";
+import { useRoadmapStore } from "./prototype-store";
+
+// 아래 mockProgress·mockResult 는 상태 미리보기(/status-preview) 전용 예시다.
+// 실제 화면은 useProgress·useTermResults 로 서버의 이수 현황을 읽는다.
+export interface Requirement {
+  requirementId: string;
+  category: string;
+  trackId: string | null;
+  requiredCredits: number;
+  earned: number;
+  remaining: number;
+  satisfied: boolean;
+  sourceUrl?: string | null;
+}
+export interface Progress {
+  roadmapId: string;
+  totalCredits: number;
+  requiredCredits: number | null;
+  remainingCredits: number | null;
+  status: string;
+  requirements: Requirement[];
+}
+export interface TermResult {
+  term: string;
+  creditLimit: number;
+  plannedCredits: number;
+  completedCredits: number;
+  plannedCourses: number;
+  completedCourses: number;
+  completedItems: number;
+}
+const EMPTY_PROGRESS: Progress = {
+  roadmapId: "",
+  totalCredits: 0,
+  requiredCredits: null,
+  remainingCredits: null,
+  status: "unknown",
+  requirements: [],
+};
+
+/** GET /api/roadmaps/{id}/progress (계획이 바뀔 때마다 다시 부른다) */
+export function useProgress(): Progress {
+  const { roadmapId, version } = useRoadmapStore();
+  const { data } = useApi<Progress>(
+    roadmapId ? `/api/roadmaps/${roadmapId}/progress?v=${version}` : null,
+  );
+  return data ?? EMPTY_PROGRESS;
+}
+/** GET /api/roadmaps/{id}/result */
+export function useTermResults(): TermResult[] {
+  const { roadmapId, version } = useRoadmapStore();
+  const { data } = useApi<{ terms: TermResult[] }>(
+    roadmapId ? `/api/roadmaps/${roadmapId}/result?v=${version}` : null,
+  );
+  return data?.terms ?? [];
+}
 
 // GET /api/graduation-requirements?major=ce&admissionYear=2026
 const requirements = (

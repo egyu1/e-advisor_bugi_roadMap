@@ -3,90 +3,159 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, Card, Field, Notice } from "@/components/ui";
+import { Button, Card, Field, Input, Notice } from "@/components/ui";
 import {
-  INITIAL_STATE,
   studentSummary,
   termLabel,
-  nextTerm,
   type PreviewSettings,
 } from "@/features/roadmap/model/prototype-data";
 import {
-  usePrototype,
-  updatePrototype,
-  savePrototype,
+  clearDraft,
+  createRoadmap,
+  currentGradeOf,
+  reloadRoadmap,
+  saveProfile,
+  updateDraft,
+  useRoadmapStore,
+  type Job,
+  type Major,
 } from "@/features/roadmap/model/prototype-store";
-import {
-  admissionYears,
-  creditLimits,
-  jobsResponse,
-  majors,
-  terms,
-} from "@/features/roadmap/model/mock-data";
+import { creditLimits } from "@/features/roadmap/model/mock-data";
+import { RoadmapGate } from "@/features/roadmap/components/RoadmapGate";
+import { useApi } from "@/lib/client/api";
 import { ROUTES } from "@/constants/routes";
 
+interface AcademicConfig {
+  currentTerm: string;
+  nextTerm: string;
+  selectableTerms: string[];
+  admissionYears: number[];
+}
+
 export function CareerSetup() {
-  const state = usePrototype();
+  return (
+    <RoadmapGate allowEmpty>
+      <CareerSetupLoaded />
+    </RoadmapGate>
+  );
+}
+
+function CareerSetupLoaded() {
+  const { status, draft, data, me, jobs, majors } = useRoadmapStore();
+  const { data: config } = useApi<AcademicConfig>("/api/academic-config");
+  if (!config) return null;
+  const profile = me?.profile ?? null;
+  const base: PreviewSettings =
+    status === "ready"
+      ? data.settings
+      : {
+          job: "",
+          major: majors.find((m) => m.id === profile?.majorId)?.name ?? majors[0]?.name ?? "",
+          admissionYear: profile ? String(profile.admissionYear) : "",
+          startTerm: config.nextTerm,
+          creditLimit: 18,
+        };
+  const initial = draft ?? base;
   return (
     <CareerSetupForm
-      key={JSON.stringify(state.settings)}
-      initial={state.settings}
+      key={JSON.stringify(initial)}
+      initial={initial}
+      config={config}
+      jobs={jobs}
+      majors={majors}
+      hasProfile={!!profile}
+      currentGrade={currentGradeOf(profile)}
     />
   );
 }
 
-function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
+function CareerSetupForm({
+  initial,
+  config,
+  jobs,
+  majors,
+  hasProfile,
+  currentGrade,
+}: {
+  initial: PreviewSettings;
+  config: AcademicConfig;
+  jobs: Job[];
+  majors: Major[];
+  hasProfile: boolean;
+  currentGrade: number | null;
+}) {
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
+  const [name, setName] = useState("");
   const [method, setMethod] = useState("new");
   const [error, setError] = useState("");
-  const job = jobsResponse.items.find((item) => item.name === settings.job);
+  const [pending, setPending] = useState(false);
+  const job = jobs.find((item) => item.name === settings.job);
+  const major = majors.find((item) => item.name === settings.major);
+  // 입학년도는 졸업요건 자료가 있는 연도 + 올해·내년(신입생)까지 고를 수 있다.
+  const thisYear = Number(config.currentTerm.slice(0, 4));
+  const admissionYears = [
+    ...new Set([...config.admissionYears, thisYear, thisYear + 1]),
+  ].sort((a, b) => b - a);
+  // 시작 학기: 지난 4년 ~ 앞으로 4년
+  const terms = config.selectableTerms.filter(
+    (term) => Math.abs(Number(term.slice(0, 4)) - thisYear) <= 4,
+  );
   const set = <K extends keyof PreviewSettings>(
     key: K,
     value: PreviewSettings[K],
   ) => setSettings((current) => ({ ...current, [key]: value }));
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     if (!job) {
       setError("목록에서 목표 직무를 선택해 주세요.");
       return;
     }
+    if (!major || !/^\d{4}$/.test(settings.admissionYear)) {
+      setError("전공과 입학년도를 선택해 주세요.");
+      return;
+    }
+    if (!hasProfile && !name.trim()) {
+      setError("이름(또는 별명)을 입력해 주세요.");
+      return;
+    }
+    setPending(true);
+    setError("");
+    const saved = await saveProfile({
+      ...(hasProfile ? {} : { name: name.trim() }),
+      majorId: major.id,
+      admissionYear: Number(settings.admissionYear),
+    });
+    if (!saved.ok) {
+      setPending(false);
+      setError(saved.error.message);
+      return;
+    }
     if (method === "senior") {
-      updatePrototype((current) => ({ ...current, settings }));
+      updateDraft(() => settings);
+      await reloadRoadmap();
       router.push(ROUTES.SENIOR_ROADMAPS);
       return;
     }
-    // Starting a new plan creates empty semesters; the initial sample is never
-    // presented as a plan the user created themselves.
-    const saved = savePrototype((current) => ({
-      ...current,
-      settings,
-      title: `나의 ${settings.job} 로드맵`,
-      share: { ...INITIAL_STATE.share },
-      semesters: [
-        settings.startTerm,
-        nextTerm(settings.startTerm),
-        nextTerm(nextTerm(settings.startTerm)),
-      ].map((id) => ({
-        id,
-        creditLimit: settings.creditLimit,
-        memo: "",
-        courses: [],
-      })),
-    }));
-    if (!saved) {
-      setError(
-        "브라우저에 저장하지 못했습니다. 저장 공간 설정을 확인하고 다시 시도해 주세요.",
-      );
+    const created = await createRoadmap({
+      title: `나의 ${job.name} 로드맵`,
+      jobId: job.id,
+      startTerm: settings.startTerm,
+      creditLimit: settings.creditLimit,
+    });
+    setPending(false);
+    if (!created.ok) {
+      setError(created.error.message);
       return;
     }
+    clearDraft();
     router.push(ROUTES.ROADMAP);
   }
   return (
     <AdvisorShell
       title="진로와 학업 조건"
       description="목표 직무를 고르고 계획을 시작할 학기와 적용할 졸업요건을 확인합니다."
-      studentSummary={studentSummary(settings)}
+      studentSummary={studentSummary(settings, currentGrade)}
     >
       <form className="advisor-grid advisor-grid-career" onSubmit={submit}>
         <div className="advisor-stack">
@@ -102,7 +171,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                 required
               />
               <datalist id="career-jobs">
-                {jobsResponse.items.map((item) => (
+                {jobs.map((item) => (
                   <option key={item.id} value={item.name} />
                 ))}
               </datalist>
@@ -122,6 +191,17 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
           </Card>
           <Card title="학업 조건" className="advisor-card-large">
             <div className="advisor-field-grid">
+              {!hasProfile && (
+                <Field label="이름(별명)" htmlFor="career-name">
+                  <Input
+                    id="career-name"
+                    value={name}
+                    maxLength={50}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="포트폴리오에 표시할 이름"
+                  />
+                </Field>
+              )}
               <Field label="전공" htmlFor="career-major">
                 <select
                   id="career-major"
@@ -129,8 +209,8 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.major}
                   onChange={(e) => set("major", e.target.value)}
                 >
-                  {majors.map((major) => (
-                    <option key={major.id}>{major.name}</option>
+                  {majors.map((item) => (
+                    <option key={item.id}>{item.name}</option>
                   ))}
                 </select>
               </Field>
@@ -144,8 +224,9 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   {terms.map((term) => (
                     <option key={term} value={term}>
                       {termLabel(term)}
-                      {Number(term.slice(0, 4)) >=
-                        Number(settings.admissionYear) &&
+                      {settings.admissionYear &&
+                        Number(term.slice(0, 4)) >=
+                          Number(settings.admissionYear) &&
                         ` · ${Number(term.slice(0, 4)) - Number(settings.admissionYear) + 1}학년`}
                     </option>
                   ))}
@@ -158,9 +239,15 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   value={settings.admissionYear}
                   onChange={(e) => set("admissionYear", e.target.value)}
                 >
+                  <option value="" disabled>
+                    입학년도를 선택해 주세요
+                  </option>
                   {admissionYears.map((year) => (
-                    <option key={year} value={year}>
+                    <option key={year} value={String(year)}>
                       {year}학번 졸업요건
+                      {config.admissionYears.includes(year)
+                        ? ""
+                        : " (자료 준비 중)"}
                     </option>
                   ))}
                 </select>
@@ -222,11 +309,16 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
             </label>
           </div>
           {error && <Notice error>{error}</Notice>}
-          <Button type="submit" className="advisor-button-full">
-            {method === "senior" ? "선배 로드맵 둘러보기" : "로드맵 만들기"}
+          <Button type="submit" className="advisor-button-full" disabled={pending}>
+            {pending
+              ? "저장 중…"
+              : method === "senior"
+                ? "선배 로드맵 둘러보기"
+                : "로드맵 만들기"}
           </Button>
           <p className="advisor-caption">
-            새 계획을 만들면 현재 미리보기 계획을 바꿉니다.
+            새 계획을 만들면 그 계획이 대표 로드맵이 됩니다. 이전 로드맵은
+            지워지지 않아요.
           </p>
         </Card>
       </form>

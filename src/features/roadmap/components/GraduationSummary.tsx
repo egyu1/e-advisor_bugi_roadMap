@@ -2,14 +2,14 @@
 
 import { ButtonLink, Card, Checkbox, ProgressBar } from "@/components/ui";
 import { usePrototype } from "../model/prototype-store";
-import { mockProgress } from "../model/graduation";
+import { useProgress } from "../model/graduation";
 import { useState } from "react";
 import { MajorProgress } from "./MajorProgress";
 import { ROUTES } from "@/constants/routes";
 
 export function GraduationSummary() {
   const state = usePrototype();
-  const progress = mockProgress(state);
+  const progress = useProgress();
   const [needed, setNeeded] = useState(true);
   const [offered, setOffered] = useState(true);
   // Filters are carried in the search URL so the receiving screen applies them.
@@ -19,7 +19,18 @@ export function GraduationSummary() {
       <p className="advisor-caption">
         {state.settings.admissionYear}학번 · 완료 학점 기준
       </p>
-      <ProgressBar label="총 학점" value={progress.totalCredits} max={progress.requiredCredits ?? 0} />
+      {progress.status === "unknown" ? (
+        <p className="advisor-caption">
+          이 학번의 졸업요건 자료가 없어 완료 학점만 표시합니다. (완료{" "}
+          {progress.totalCredits}학점)
+        </p>
+      ) : (
+        <ProgressBar
+          label="총 학점"
+          value={progress.totalCredits}
+          max={progress.requiredCredits ?? 0}
+        />
+      )}
       <MajorProgress progress={progress} />
       <hr className="advisor-divider" />
       <h3 className="advisor-strong">과목 검색 필터</h3>

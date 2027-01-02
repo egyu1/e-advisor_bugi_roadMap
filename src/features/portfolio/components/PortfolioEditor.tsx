@@ -1,8 +1,11 @@
 "use client";
 
-import { splitPortfolio, validationError } from "../model/portfolio-api";
-
-import { persist, useActivities } from "../model/portfolio-store";
+import {
+  deleteActivity,
+  saveActivity,
+  useActivities,
+} from "../model/portfolio-store";
+import { PortfolioGate } from "./PortfolioGate";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button, ButtonLink, ConfirmDialog } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
@@ -10,7 +13,6 @@ import { PortfolioShell } from "./PortfolioShell";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityDetail } from "./ActivityDetail";
 import {
-  samplePortfolio,
   student,
   terms,
   kinds,
@@ -18,14 +20,7 @@ import {
   type Kind,
   type Activity,
 } from "../model/portfolio-mock";
-import {
-  entryName,
-  linked,
-  month,
-  nameOf,
-  removeActivity,
-  saveActivity,
-} from "../model/activities";
+import { entryName, linked, month, nameOf } from "../model/activities";
 
 type Filter = Kind | "all";
 const order: Kind[] = ["award", "certificate", "project"];
@@ -84,7 +79,16 @@ function RecordCard({
   );
 }
 export function PortfolioEditor() {
+  return (
+    <PortfolioGate>
+      <PortfolioEditorView />
+    </PortfolioGate>
+  );
+}
+
+function PortfolioEditorView() {
   const items = useActivities();
+  const [pending, setPending] = useState(false);
   const board = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({ position: 0, limit: 0, width: 100 });
   useEffect(() => {
@@ -116,7 +120,12 @@ export function PortfolioEditor() {
   const [error, setError] = useState("");
   const closePanel = useCallback(() => setFocus(""), []);
   const detail = items.find((a) => a.id === focus);
-  function add(term = student.currentTerm, projectId?: string) {
+  function add(
+    term = terms.some((t) => t.id === student.currentTerm)
+      ? student.currentTerm
+      : (terms.at(-1)?.id ?? student.currentTerm),
+    projectId?: string,
+  ) {
     setError("");
     setForm({
       id: "",
@@ -127,18 +136,14 @@ export function PortfolioEditor() {
       projectId,
     });
   }
-  function commit(next: Activity[]) {
-    const invalid = validationError(
-      splitPortfolio(samplePortfolio, next).portfolio,
-    );
-    if (invalid) {
-      setError(invalid);
-      return false;
-    }
-    if (!persist(next)) {
-      setError(
-        "저장 공간이 부족하거나 차단되었습니다. 파일 크기와 브라우저 설정을 확인해 주세요.",
-      );
+  // 서버에 저장하고 성공하면 입력 창을 닫는다.
+  async function commit(task: () => ReturnType<typeof saveActivity>) {
+    if (pending) return false;
+    setPending(true);
+    const result = await task();
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error.message);
       return false;
     }
     setError("");
@@ -150,7 +155,7 @@ export function PortfolioEditor() {
     <PortfolioShell
       title="내 포트폴리오"
       description={
-        student.job + "　/　" + terms[0].year + " – " + terms.at(-1)?.year
+        student.job + "　/　" + (terms[0]?.year ?? "") + " – " + (terms.at(-1)?.year ?? "")
       }
       actions={
         <>
@@ -270,9 +275,9 @@ export function PortfolioEditor() {
             setForm(undefined);
             setError("");
           }}
-          save={(a, ids) => {
+          save={async (a, ids) => {
             if (
-              commit(saveActivity(items, a, ids)) &&
+              (await commit(() => saveActivity(a, ids))) &&
               !form.id &&
               !detail &&
               filter !== "all"
@@ -290,12 +295,10 @@ export function PortfolioEditor() {
           setTarget(undefined);
           setError("");
         }}
-        onConfirm={() => {
-          if (
-            target &&
-            commit(removeActivity(items, target.id)) &&
-            target.id === focus
-          )
+        onConfirm={async () => {
+          if (!target) return;
+          const id = target.id;
+          if ((await commit(() => deleteActivity(id))) && id === focus)
             setFocus("");
         }}
       >

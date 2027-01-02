@@ -7,8 +7,6 @@ import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "@/features/auth/components/AuthResult";
-import { savePrototype } from "@/features/roadmap/model/prototype-store";
-import { useState } from "react";
 import { LoadingPreview } from "./LoadingPreview";
 
 import { UiPreview } from "./UiPreview";
@@ -93,7 +91,7 @@ export function StatusPreview() {
   const params = useSearchParams();
   const state = params.get("state");
   const router = useRouter();
-  const [error, setError] = useState("");
+  const error = "";
   if (state === "loading") {
     const result =
       params.get("result") === "portfolio" || params.get("phase") === "match"
@@ -118,13 +116,7 @@ export function StatusPreview() {
       >
         {state === "save-error" ? (
           <Button
-            onClick={() => {
-              if (savePrototype()) router.push(ROUTES.ROADMAP);
-              else
-                setError(
-                  "브라우저에 저장하지 못했습니다. 저장 공간 설정을 확인해 주세요.",
-                );
-            }}
+            onClick={() => router.push(ROUTES.ROADMAP)}
           >
             {details.primary}
           </Button>

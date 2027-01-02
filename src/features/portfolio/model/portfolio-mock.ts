@@ -11,7 +11,7 @@ export const labels = {
 };
 export type Kind = keyof typeof labels;
 export const kinds = Object.keys(labels) as Kind[];
-export type Photo = { caption: string; src?: string };
+export type Photo = { caption: string; src?: string; fileId?: string };
 export type Activity = PortfolioItem & {
   id: string;
   kind: Kind;
@@ -21,7 +21,7 @@ export type Activity = PortfolioItem & {
   role?: string;
   team?: string;
   photos?: Photo[];
-  file?: { name: string; src?: string };
+  file?: { name: string; src?: string; fileId?: string };
   problem?: string;
   result?: string;
   organizer?: string;
@@ -55,6 +55,7 @@ export const student = {
   currentTerm: "2026-2",
   job: jobsResponse.items.find((job) => job.id === "backend-developer")!.name,
 };
+// student·terms 는 포트폴리오 화면을 불러올 때 실제 프로필로 바뀐다(portfolio-store.ts 의 load).
 export const terms = Array.from({ length: 6 }, (_, index) => {
   const grade = 2 + Math.floor(index / 2),
     year = student.admissionYear + grade - 1,
@@ -66,6 +67,24 @@ export const terms = Array.from({ length: 6 }, (_, index) => {
     subtitle: year + "년 " + semester + "학기",
   };
 });
+/** 입학 연도 기준 1~4학년 8학기 + 활동에 적힌 그 밖의 학기로 학기 목록을 바꾼다. */
+export function setPortfolioTerms(admissionYear: number, extra: string[] = []) {
+  const ids = new Set<string>();
+  for (let grade = 1; grade <= 4; grade++)
+    for (const semester of [1, 2]) ids.add(admissionYear + grade - 1 + "-" + semester);
+  extra.forEach((id) => /^\d{4}-[12]$/.test(id) && ids.add(id));
+  const next = [...ids].sort().map((id) => {
+    const [year, semester] = id.split("-").map(Number);
+    const grade = year - admissionYear + 1;
+    return {
+      id,
+      year,
+      label: grade >= 1 && grade <= 6 ? grade + "학년 " + semester + "학기" : year + "년 " + semester + "학기",
+      subtitle: year + "년 " + semester + "학기",
+    };
+  });
+  terms.splice(0, terms.length, ...next);
+}
 export const posting = {
   url: "https://jobs.example.com/openings/backend-intern",
   title: "온길　/　백엔드 개발 인턴",

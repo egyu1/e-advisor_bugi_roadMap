@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
+import { api, toApiError } from "@/lib/client/api";
 
 import {
   TRACK_OPTIONS,
@@ -14,13 +15,18 @@ import {
 
 export function TrackEntry() {
   const interest = useSearchParams().get("interest");
-  const [custom, setCustom] = useState<string | null>(null);
+  // 직접 입력한 관심사는 AI 추천(POST /api/tracks/recommend), 보기로 고른 관심사는 준비된 설명을 쓴다.
+  const [custom, setCustom] = useState<{
+    topic: string;
+    track: { name: string; reason: string };
+  } | null>(null);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const preset = TRACK_OPTIONS.find((option) => option.id === interest);
-  const topic = custom ?? preset?.interest;
-  const track = topic
-    ? recommendTrack({ interest: topic }).recommendations[0]
-    : null;
+  const topic = custom?.topic ?? preset?.interest;
+  const track =
+    custom?.track ??
+    (preset ? recommendTrack({ interest: preset.interest }).recommendations[0] : null);
   if (track) {
     const showSenior = !custom && preset?.showSenior;
     return (
@@ -71,20 +77,36 @@ export function TrackEntry() {
       ))}
       <form
         className="entry-custom-interest"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
           const value = String(
             new FormData(event.currentTarget).get("interest"),
           ).trim();
-          const result = recommendTrack({ interest: value }).recommendations[0];
-          setError(
-            result
-              ? ""
-              : value
-                ? "관련 트랙을 찾지 못했어요. 관심 분야를 더 구체적으로 적어 주세요."
-                : "관심사를 입력해 주세요.",
-          );
-          setCustom(result ? value : null);
+          if (!value) {
+            setError("관심사를 입력해 주세요.");
+            return;
+          }
+          setPending(true);
+          setError("");
+          try {
+            const result = await api<{
+              recommendations: { trackId: string; name: string; reason: string }[];
+            }>("/api/tracks/recommend", {
+              method: "POST",
+              body: { interest: value },
+              timeoutMs: 60000,
+            });
+            const first = result.recommendations[0];
+            if (first) setCustom({ topic: value, track: first });
+            else setError("관련 트랙을 찾지 못했어요. 관심 분야를 더 구체적으로 적어 주세요.");
+          } catch (e) {
+            const err = toApiError(e);
+            setError(
+              err.status === 401 ? "로그인한 뒤에 AI 추천을 받을 수 있어요." : err.message,
+            );
+          } finally {
+            setPending(false);
+          }
         }}
       >
         <label htmlFor="custom-interest">
@@ -104,7 +126,9 @@ export function TrackEntry() {
             {error}
           </p>
         )}
-        <Button type="submit">입력한 관심사로 트랙 추천받기</Button>
+        <Button type="submit" disabled={pending}>
+          {pending ? "AI가 트랙을 고르는 중…" : "입력한 관심사로 트랙 추천받기"}
+        </Button>
       </form>
       <ButtonLink href={ROUTES.PROFILE}>학년 다시 선택</ButtonLink>
     </EntryShell>

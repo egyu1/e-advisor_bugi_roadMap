@@ -1,7 +1,7 @@
 "use client";
 import { offeringStatus } from "@/lib/terms";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import {
@@ -18,17 +18,118 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
-  COURSES,
+  CATEGORY_LABELS,
+  categoryFromCode,
   courseById,
+  rememberCourse,
   termLabel,
   semesterCredits,
+  type PreviewCourse,
 } from "../model/prototype-data";
-import { mockProgress } from "../model/graduation";
-import { usePrototype, savePrototype } from "../model/prototype-store";
+import { useProgress } from "../model/graduation";
+import { roadmapActions, usePrototype } from "../model/prototype-store";
+import { api, toApiError, useApi } from "@/lib/client/api";
+import { RoadmapGate } from "./RoadmapGate";
+
+type Offer = "listed" | "expected" | "none";
+type Row = PreviewCourse & { offering: Offer };
+interface ApiCourse {
+  id: string;
+  name: string;
+  credits: number;
+  creditCategory: string | null;
+  offerings: { term: string; confirmed: boolean }[];
+  offering?: Offer;
+}
+interface ApiRecommendation {
+  courseId: string;
+  name: string | null;
+  credits: number | null;
+  reason: string | null;
+  creditCategory: string | null;
+  offering?: Offer;
+  evidence: string[];
+  evidenceSource: { title: string; week: number | null; topic: string | null };
+  matchedRequirementIds: string[];
+}
+
+/** 추천 과목: POST /api/courses/recommend (직무·학기·부족한 이수구분 우선이 바뀔 때만 다시 부른다) */
+function useRecommendations(jobId: string | undefined, term: string, needed: boolean) {
+  const key = jobId ? `${jobId}|${term}|${needed}` : null;
+  const [state, setState] = useState<{ key: string | null; rows?: Row[]; error?: string }>({ key: null });
+  useEffect(() => {
+    if (!key || !jobId) return;
+    let alive = true;
+    api<{ recommendations: ApiRecommendation[] }>("/api/courses/recommend", {
+      method: "POST",
+      body: { jobId, term, topK: 10, prioritizeUnmet: needed },
+      timeoutMs: 60000,
+    }).then(
+      (result) => {
+        if (!alive) return;
+        const rows = result.recommendations.map((r) => ({
+          ...rememberCourse({
+            id: r.courseId,
+            name: r.name ?? r.courseId,
+            credits: r.credits ?? 0,
+            category: categoryFromCode(r.creditCategory),
+            recommended: true,
+            description: r.reason ?? undefined,
+            evidence: r.evidence[0]
+              ? {
+                  week: r.evidenceSource.week,
+                  source: r.evidenceSource.title,
+                  title: r.evidenceSource.topic ?? r.name ?? r.courseId,
+                  excerpt: r.evidence[0],
+                }
+              : undefined,
+          }),
+          offering: r.offering ?? "listed",
+        }));
+        setState({ key, rows });
+      },
+      (error) => alive && setState({ key, error: toApiError(error).message }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [key, jobId, term, needed]);
+  return state.key === key ? state : { key, rows: undefined, error: undefined };
+}
+
+/** 전체 과목: GET /api/courses (검색어는 잠시 멈춘 뒤 부른다) */
+function useAllCourses(query: string, term: string, offered: boolean, enabled: boolean) {
+  const [debounced, setDebounced] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const params = new URLSearchParams({ pageSize: "50" });
+  if (debounced) params.set("q", debounced);
+  if (offered) params.set("term", term);
+  const { data, error, loading } = useApi<{ items: ApiCourse[]; total: number }>(
+    enabled ? `/api/courses?${params}` : null,
+  );
+  const rows: Row[] | undefined = data?.items.map((c) => ({
+    ...rememberCourse({
+      id: c.id,
+      name: c.name,
+      credits: c.credits,
+      category: categoryFromCode(c.creditCategory),
+      offerings: c.offerings,
+    }),
+    offering: offeringStatus(c.offerings, term),
+  }));
+  return { rows, total: data?.total ?? 0, error: error?.message, loading };
+}
 
 export function CourseSearch() {
   const params = useSearchParams();
-  return <CourseSearchForm key={params.toString()} />;
+  return (
+    <RoadmapGate>
+      <CourseSearchForm key={params.toString()} />
+    </RoadmapGate>
+  );
 }
 
 function CourseSearchForm() {
@@ -51,31 +152,51 @@ function CourseSearchForm() {
   const [focused, setFocused] = useState("");
   const [excerptOpen, setExcerptOpen] = useState(false);
   const [error, setError] = useState("");
-  const { requirements } = mockProgress(state);
+  const [pending, setPending] = useState(false);
+  const { requirements } = useProgress();
+  const recommended = useRecommendations(
+    mode === "recommended" ? state.jobId : undefined,
+    selectedTerm,
+    needed,
+  );
+  const all = useAllCourses(query, selectedTerm, offered, mode !== "recommended");
   function isNeeded(category: string) {
     return requirements.some(
       (row) =>
         !row.satisfied &&
         ((category === "전필" && row.category === "major_required") ||
-          (category === "전선" && row.category === "major_elective")),
+          (category === "전선" && row.category === "major_elective") ||
+          (category === "교양" && row.category === "general")),
     );
   }
-  const results = COURSES.filter(
-    (c) =>
-      (mode !== "recommended" || c.recommended) &&
-      (!offered || offeringStatus(c.offerings, selectedTerm) !== "none") &&
-      `${c.name} ${c.description ?? ""} ${c.evidence?.excerpt ?? ""}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  ).sort((a, b) => {
-    const priority = needed
-      ? Number(isNeeded(b.category)) - Number(isNeeded(a.category))
-      : 0;
-    return priority || Number(!!b.recommended) - Number(!!a.recommended);
-  });
+  const keyword = query.trim().toLowerCase();
+  const source = mode === "recommended" ? recommended.rows : all.rows;
+  const loadError = mode === "recommended" ? recommended.error : all.error;
+  const loadingList = !source && !loadError;
+  const results = (source ?? [])
+    .filter(
+      (c) =>
+        mode !== "recommended" ||
+        `${c.name} ${c.description ?? ""} ${c.evidence?.excerpt ?? ""}`
+          .toLowerCase()
+          .includes(keyword),
+    )
+    .filter((c) => !offered || c.offering !== "none")
+    .sort((a, b) =>
+      mode === "recommended" || !needed
+        ? 0
+        : Number(isNeeded(b.category)) - Number(isNeeded(a.category)),
+    );
   const course = results.find((item) => item.id === focused) ?? results[0];
-  const planned = new Set(
-    state.semesters.flatMap((s) => s.courses.map((c) => c.courseId)),
+  // 전체 과목에서 고른 과목은 상세(개요)를 불러와 설명으로 보여 준다
+  const { data: detail } = useApi<{ overview: string | null }>(
+    course && !course.description ? `/api/courses/${course.id}` : null,
+  );
+  const planned = new Set(semester?.courses.map((c) => c.courseId) ?? []);
+  const plannedElsewhere = new Set(
+    state.semesters
+      .filter((s) => s.id !== selectedTerm)
+      .flatMap((s) => s.courses.map((c) => c.courseId)),
   );
   const first = results[0];
   const selected =
@@ -97,7 +218,7 @@ function CourseSearchForm() {
     setExcerptOpen(false);
     setError("");
   }
-  function addCourses() {
+  async function addCourses() {
     if (!semester || !selected.length) {
       setError("학기와 담을 과목을 선택해 주세요.");
       return;
@@ -105,16 +226,7 @@ function CourseSearchForm() {
     const duplicate = selectedCourses.find((c) => planned.has(c.id));
     if (duplicate) {
       setError(
-        `이미 로드맵에 담겨 있는 과목입니다: ${duplicate.name}. 중복 과목을 선택 해제해 주세요.`,
-      );
-      return;
-    }
-    const unavailable = selectedCourses.find(
-      (c) => offeringStatus(c.offerings, selectedTerm) === "none",
-    );
-    if (unavailable) {
-      setError(
-        `${unavailable.name}의 선택 학기 개설 정보를 확인할 수 없습니다. 다른 과목이나 학기를 선택해 주세요.`,
+        `이미 이 학기에 담겨 있는 과목입니다: ${duplicate.name}. 중복 과목을 선택 해제해 주세요.`,
       );
       return;
     }
@@ -124,35 +236,20 @@ function CourseSearchForm() {
       );
       return;
     }
-    const saved = savePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === selectedTerm
-          ? {
-              ...s,
-              courses: [
-                ...s.courses,
-                ...selected.map((courseId) => ({
-                  courseId,
-                  status: "planned" as const,
-                })),
-              ],
-            }
-          : s,
-      ),
-    }));
-    if (!saved) {
-      setError(
-        "과목을 저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인하고 다시 시도해 주세요.",
-      );
+    setPending(true);
+    const result = await roadmapActions.addCourses(selectedTerm, selected);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error.message);
       return;
     }
     setSelected([]);
     setError("");
-    const params = new URLSearchParams({ term: selectedTerm });
-    selected.forEach((id) => params.append("added", id));
-    router.push(`${ROUTES.ROADMAP}?${params}`);
+    const next = new URLSearchParams({ term: selectedTerm });
+    selected.forEach((id) => next.append("added", id));
+    router.push(`${ROUTES.ROADMAP}?${next}`);
   }
+  const description = course?.description ?? detail?.overview ?? undefined;
 
   return (
     <AdvisorShell
@@ -208,7 +305,8 @@ function CourseSearchForm() {
                   checked={selected.includes(item.id)}
                   onChange={(checked) => toggle(item.id, checked)}
                 >
-                  {item.name} · {item.category} · {item.credits}학점
+                  {item.name} · {CATEGORY_LABELS[item.category]} ·{" "}
+                  {item.credits}학점
                 </Checkbox>
                 <p className="advisor-caption">
                   {item.evidence
@@ -216,16 +314,32 @@ function CourseSearchForm() {
                     : "강의계획서 근거 없음 · 개설 정보로 확인"}
                   {planned.has(item.id)
                     ? " · 이미 담은 과목"
-                    : selected.includes(item.id)
-                      ? " · 선택 중"
-                      : ""}
+                    : plannedElsewhere.has(item.id)
+                      ? " · 다른 학기에 담음"
+                      : selected.includes(item.id)
+                        ? " · 선택 중"
+                        : ""}
                 </p>
               </div>
             ))}
-            {!results.length && (
+            {loadingList && (
+              <p className="advisor-caption" role="status">
+                {mode === "recommended"
+                  ? "강의계획서에서 추천 과목을 찾는 중…"
+                  : "과목을 불러오는 중…"}
+              </p>
+            )}
+            {loadError && <Notice error>{loadError}</Notice>}
+            {!loadingList && !loadError && !results.length && (
               <EmptyState>
                 검색 결과가 없어요. 검색어나 필터를 바꿔 보세요.
               </EmptyState>
+            )}
+            {mode !== "recommended" && all.total > results.length && (
+              <p className="advisor-caption">
+                {all.total}과목 중 {results.length}과목을 보여 줍니다. 검색어로
+                좁혀 보세요.
+              </p>
             )}
           </div>
         </Card>
@@ -235,23 +349,17 @@ function CourseSearchForm() {
               <div>
                 <h3 className="advisor-strong">{course.name}</h3>
                 <p className="advisor-caption">
-                  {course.category === "전필"
-                    ? "전공필수"
-                    : course.category === "전선"
-                      ? "전공선택"
-                      : "교양"}{" "}
-                  · {course.credits}학점 ·{" "}
-                  {offeringStatus(course.offerings, selectedTerm) !== "none"
+                  {CATEGORY_LABELS[course.category]} · {course.credits}학점 ·{" "}
+                  {course.offering !== "none"
                     ? termLabel(selectedTerm) +
-                      (offeringStatus(course.offerings, selectedTerm) ===
-                      "expected"
+                      (course.offering === "expected"
                         ? " 개설 예상"
-                        : " 개설 예시")
+                        : " 개설")
                     : "개설 정보 없음"}
                 </p>
               </div>
               <p className="advisor-body">
-                {course.description ??
+                {description ??
                   "과목의 기본 정보와 개설 학기를 확인해 주세요."}
               </p>
               {course.evidence ? (
@@ -337,9 +445,11 @@ function CourseSearchForm() {
           <div>
             <Button
               onClick={addCourses}
-              disabled={!selected.length || !semester}
+              disabled={!selected.length || !semester || pending}
             >
-              선택한 {selected.length}과목 학기에 담기
+              {pending
+                ? "담는 중…"
+                : `선택한 ${selected.length}과목 학기에 담기`}
             </Button>
           </div>
         </Card>

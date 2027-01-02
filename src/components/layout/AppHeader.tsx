@@ -1,6 +1,9 @@
 "use client";
 
-import { usePrototype } from "@/features/roadmap/model/prototype-store";
+import {
+  currentGradeOf,
+  useRoadmapStore,
+} from "@/features/roadmap/model/prototype-store";
 import { studentSummary as formatSummary } from "@/features/roadmap/model/prototype-data";
 import Link from "next/link";
 import { MAIN_NAV_ITEMS, ROUTES } from "@/constants/routes";
@@ -23,8 +26,20 @@ export function AppHeader({
   studentSummary,
   variant = "default",
 }: AppHeaderProps) {
-  const { settings } = usePrototype();
-  const summary = studentSummary ?? formatSummary(settings);
+  const { data, me, majors } = useRoadmapStore();
+  const profile = me?.profile;
+  const summary =
+    studentSummary ??
+    formatSummary(
+      {
+        ...data.settings,
+        major:
+          data.settings.major ||
+          majors.find((m) => m.id === profile?.majorId)?.name ||
+          "",
+      },
+      currentGradeOf(profile),
+    );
   if (variant === "advisor") {
     return (
       <header className="advisor-app-header">

@@ -8,6 +8,7 @@ import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Input, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { AuthResult } from "./AuthResult";
+import { reloadRoadmap } from "@/features/roadmap/model/prototype-store";
 
 export function CredentialForm({
   mode,
@@ -51,6 +52,8 @@ export function CredentialForm({
         return;
       }
       setPassword("");
+      // 로그인한 계정의 계획을 새로 불러온다(이전 계정·비로그인 상태를 지움)
+      void reloadRoadmap();
       router.push(
         signup && result.needsEmailConfirmation
           ? `${ROUTES.VERIFY_EMAIL}?sent=1`

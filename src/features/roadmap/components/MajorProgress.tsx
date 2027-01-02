@@ -1,7 +1,14 @@
 import { ProgressBar } from "@/components/ui";
-import type { mockProgress } from "../model/graduation";
+import type { Progress } from "../model/graduation";
 
-export function MajorProgress({ progress }: { progress: ReturnType<typeof mockProgress> }) {
+const LABELS: Record<string, string> = {
+  major_required: "전공필수",
+  major_elective: "전공선택",
+  general: "교양",
+  other: "일반선택",
+};
+
+export function MajorProgress({ progress }: { progress: Pick<Progress, "requirements"> }) {
   return (
     <>
       {progress.requirements.map((row) => {
@@ -9,7 +16,7 @@ export function MajorProgress({ progress }: { progress: ReturnType<typeof mockPr
         return (
           <ProgressBar
             key={row.requirementId}
-            label={row.category === "major_required" ? "전공필수" : "전공선택"}
+            label={LABELS[row.category] ?? row.category}
             value={row.earned}
             max={row.requiredCredits}
           />

@@ -1,5 +1,5 @@
 import {
-  INITIAL_STATE,
+  SAMPLE_STATE,
   nextTerm,
   termLabel,
 } from "@/features/roadmap/model/prototype-data";
@@ -76,10 +76,10 @@ export function EntryShell({
                   나만의 수강 계획
                 </strong>
                 <p>
-                  {majorLabel(INITIAL_STATE.settings.major)}　/　
-                  {INITIAL_STATE.settings.job}
+                  {majorLabel(SAMPLE_STATE.settings.major)}　/　
+                  {SAMPLE_STATE.settings.job}
                 </p>
-                <p>{termLabel(nextTerm(INITIAL_STATE.settings.startTerm))}</p>
+                <p>{termLabel(nextTerm(SAMPLE_STATE.settings.startTerm))}</p>
               </figcaption>
             </>
           )}

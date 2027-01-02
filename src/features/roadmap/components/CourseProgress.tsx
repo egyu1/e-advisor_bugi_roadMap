@@ -12,11 +12,13 @@ import {
   Field,
   Notice,
 } from "@/components/ui";
-import { mockProgress, mockResult } from "../model/graduation";
+import { useProgress, useTermResults } from "../model/graduation";
+import { RoadmapGate } from "./RoadmapGate";
 import { MajorProgress } from "./MajorProgress";
 import { ROUTES } from "@/constants/routes";
-import { usePrototype, savePrototype } from "../model/prototype-store";
+import { roadmapActions, usePrototype } from "../model/prototype-store";
 import {
+  CATEGORY_LABELS,
   plansFor,
   courseById,
   semesterCredits,
@@ -33,6 +35,14 @@ const NEXT_STATUS: Record<CourseStatus, CourseStatus> = {
 };
 
 export function CourseProgress() {
+  return (
+    <RoadmapGate>
+      <CourseProgressView />
+    </RoadmapGate>
+  );
+}
+
+function CourseProgressView() {
   const state = usePrototype();
   const [term, setTerm] = useState<string | null>(null);
   const semester =
@@ -47,8 +57,9 @@ export function CourseProgress() {
   const [step, setStep] = useState<"form" | "confirm" | "complete">("form");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const progress = mockProgress(state);
-  const result = mockResult(state).terms.find((t) => t.term === semester?.id);
+  const progress = useProgress();
+  const result = useTermResults().find((t) => t.term === semester?.id);
+  const [pending, setPending] = useState(false);
   const completedCredits = result?.completedCredits ?? 0;
   const courseCount = result?.plannedCourses ?? 0;
   const completedCount = result?.completedCourses ?? 0;
@@ -68,50 +79,48 @@ export function CourseProgress() {
     }
     commit();
   }
-  function commit() {
+  async function commit() {
     if (!semester || !entry) return;
     const newStatus = status ?? entry.status;
-    const saved = saveStatus(entry.courseId, newStatus);
+    const saved = await saveStatus(entry.courseId, newStatus);
     setStep(saved && newStatus === "completed" ? "complete" : "form");
   }
-  function saveStatus(targetCourseId: string, newStatus: CourseStatus) {
-    if (!semester) return false;
-    const saved = savePrototype((current) => ({
-      ...current,
-      semesters: current.semesters.map((s) =>
-        s.id === semester.id
-          ? {
-              ...s,
-              courses: s.courses.map((c) =>
-                c.courseId === targetCourseId ? { ...c, status: newStatus } : c,
-              ),
-            }
-          : s,
-      ),
-    }));
-    if (saved) {
+  async function saveStatus(targetCourseId: string, newStatus: CourseStatus) {
+    const todoId = semester?.courses.find((c) => c.courseId === targetCourseId)?.todoId;
+    if (!todoId || pending) return false;
+    setPending(true);
+    const result = await roadmapActions.setStatus(todoId, newStatus);
+    setPending(false);
+    if (result.ok) {
       setError("");
       setMessage(
         `${courseById(targetCourseId).name} · ${STATUS_LABELS[newStatus]} 상태를 저장했습니다.`,
       );
     } else {
       setMessage("");
-      setError(
-        "이수 상태를 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.",
-      );
+      setError(result.error.message);
     }
-    return saved;
+    return result.ok;
   }
-  function cycleStatus(targetCourseId: string) {
+  async function cycleStatus(targetCourseId: string) {
     const target = semester?.courses.find(
       (item) => item.courseId === targetCourseId,
     );
     if (!target) return;
     const nextStatus = NEXT_STATUS[target.status];
-    if (saveStatus(targetCourseId, nextStatus)) {
+    if (await saveStatus(targetCourseId, nextStatus)) {
       setCourseId(targetCourseId);
       setStatus(null);
     }
+  }
+  async function cyclePlan(todoId: string, current: CourseStatus, title: string) {
+    if (pending) return;
+    const nextStatus = NEXT_STATUS[current];
+    setPending(true);
+    const result = await roadmapActions.setStatus(todoId, nextStatus);
+    setPending(false);
+    setError(result.ok ? "" : result.error.message);
+    setMessage(result.ok ? `${title} · ${STATUS_LABELS[nextStatus]} 상태를 저장했습니다.` : "");
   }
   if (step === "confirm" && entry) {
     const course = courseById(entry.courseId);
@@ -122,17 +131,15 @@ export function CourseProgress() {
         description={
           label +
           " · " +
-          (course.category === "전필"
-            ? "전공필수"
-            : course.category === "전선"
-              ? "전공선택"
-              : "교양") +
+          CATEGORY_LABELS[course.category] +
           " " +
           course.credits +
           "학점"
         }
       >
-        <Button onClick={commit}>이수 완료로 저장</Button>
+        <Button onClick={commit} disabled={pending}>
+          {pending ? "저장 중…" : "이수 완료로 저장"}
+        </Button>
         <Button
           variant="secondary"
           onClick={() => {
@@ -260,7 +267,7 @@ export function CourseProgress() {
                 semester.courses.map((item) => {
                   const course = courseById(item.courseId);
                   return (
-                    <div className="advisor-list-item" key={item.courseId}>
+                    <div className="advisor-list-item" key={item.todoId ?? item.courseId}>
                       <strong>{course.name}</strong>
                       <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
@@ -270,6 +277,7 @@ export function CourseProgress() {
                           aria-label={`${course.name} · 현재 ${STATUS_LABELS[item.status]}, ${STATUS_LABELS[NEXT_STATUS[item.status]]} 상태로 변경`}
                           aria-describedby="progress-status-help"
                           title={`클릭하면 ${STATUS_LABELS[NEXT_STATUS[item.status]]} 상태로 변경합니다`}
+                          disabled={pending}
                           onClick={() => cycleStatus(item.courseId)}
                         >
                           <Badge
@@ -292,14 +300,32 @@ export function CourseProgress() {
                 </EmptyState>
               )
             ) : semester && plansFor(semester).length ? (
-              plansFor(semester).map((plan) => (
-                <div className="advisor-list-item" key={plan.title}>
-                  <strong>{plan.title}</strong>
-                  <p className="advisor-caption">
-                    계획{plan.memo && " · " + plan.memo}
-                  </p>
-                </div>
-              ))
+              plansFor(semester).map((plan) => {
+                const current = plan.status ?? "planned";
+                return (
+                  <div className="advisor-list-item" key={plan.todoId ?? plan.title}>
+                    <strong>{plan.title}</strong>
+                    <p className="advisor-caption">
+                      {plan.todoId ? (
+                        <button
+                          type="button"
+                          className="advisor-course-status"
+                          aria-label={`${plan.title} · 현재 ${STATUS_LABELS[current]}, ${STATUS_LABELS[NEXT_STATUS[current]]} 상태로 변경`}
+                          disabled={pending}
+                          onClick={() => cyclePlan(plan.todoId!, current, plan.title)}
+                        >
+                          <Badge variant={current === "completed" ? "completed" : "ongoing"}>
+                            {STATUS_LABELS[current]}
+                          </Badge>
+                        </button>
+                      ) : (
+                        "계획"
+                      )}
+                      {plan.memo && " · " + plan.memo}
+                    </p>
+                  </div>
+                );
+              })
             ) : (
               <EmptyState>아직 등록된 비교과 이수 내역이 없습니다.</EmptyState>
             )}
@@ -364,8 +390,8 @@ export function CourseProgress() {
               </select>
             </Field>
             <div>
-              <Button type="submit" disabled={!entry}>
-                이수 상태 저장
+              <Button type="submit" disabled={!entry || pending}>
+                {pending ? "저장 중…" : "이수 상태 저장"}
               </Button>
             </div>
             <hr className="advisor-divider" />
