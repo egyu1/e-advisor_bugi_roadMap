@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { maxCreditLimit, maxTerms } from "./roadmap-mock";
+import { maxCreditLimit, maxTerms } from "@/mocks/academic.mock";
 import {
   archivedCourses,
   COURSES,

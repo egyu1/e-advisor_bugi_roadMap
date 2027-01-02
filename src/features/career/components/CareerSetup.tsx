@@ -15,12 +15,8 @@ import {
   updatePrototype,
   savePrototype,
 } from "@/features/roadmap/model/prototype-store";
-import {
-  admissionYears,
-  creditLimits,
-  jobsResponse,
-  majors,
-} from "@/features/roadmap/model/mock-data";
+import { admissionYears, creditLimits, majors } from "@/mocks/academic.mock";
+import { jobsResponse } from "@/mocks/job.mock";
 import { ROUTES } from "@/constants/routes";
 
 export function CareerSetup() {

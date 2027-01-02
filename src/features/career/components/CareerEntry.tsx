@@ -10,11 +10,8 @@ import { EntryShell } from "@/components/layout/EntryShell";
 import { Input, Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 
-import {
-  TRACK_OPTIONS,
-  interestExample,
-  recommendTrack,
-} from "@/features/roadmap/model/mock-data";
+import { TRACK_OPTIONS, interestExample } from "@/mocks/track.mock";
+import { recommendTrack } from "@/features/career/model/track-recommendations";
 
 export function TrackEntry() {
   const href = useEntryHref();

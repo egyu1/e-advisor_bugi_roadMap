@@ -1,5 +1,5 @@
 "use client";
-import { meResponse } from "@/features/roadmap/model/mock-data";
+import { meResponse } from "@/mocks/student.mock";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

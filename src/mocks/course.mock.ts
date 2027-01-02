@@ -1,5 +1,5 @@
-import { catalogMajorId, majorCatalog } from "./major-catalog";
-import { majors, terms } from "./mock-data";
+import { catalogMajorId, majorCatalog } from "@/mocks/data/major-catalog";
+import { majors, terms } from "@/mocks/academic.mock";
 
 export const catalogMajor = majors.find(
   (major) => major.id === catalogMajorId,

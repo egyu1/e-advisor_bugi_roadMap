@@ -1,6 +1,7 @@
-import { catalogMajorId } from "@/features/roadmap/model/major-catalog";
-import { jobsResponse, majors } from "@/features/roadmap/model/mock-data";
-import { courseDetail } from "@/features/roadmap/model/course-mock";
+import { catalogMajorId } from "@/mocks/data/major-catalog";
+import { jobsResponse } from "@/mocks/job.mock";
+import { majors } from "@/mocks/academic.mock";
+import { courseDetail } from "@/mocks/course.mock";
 type Plan = [string, string, string[], string[], string[], string];
 // 직무 ID, 제목, 학기별 과목 코드, 비교과 활동
 const plans: Plan[] = [

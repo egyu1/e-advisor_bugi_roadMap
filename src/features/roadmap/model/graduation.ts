@@ -1,19 +1,15 @@
-import { roadmapResponse } from "./roadmap-mock";
-import { majors } from "./mock-data";
+import {
+  requirementProfile,
+  requirements,
+  previousCredits,
+} from "@/mocks/graduation.mock";
+import { roadmapResponse } from "@/mocks/roadmap.mock";
+import { majors } from "@/mocks/academic.mock";
 import {
   semesterCredits,
   courseById,
   type PreviewState,
 } from "./prototype-data";
-
-// GET /api/graduation-requirements?major=ce&admissionYear=2026
-const requirements = (
-  [
-    { id: "total", category: "total", requiredCredits: 130 },
-    { id: "required", category: "major_required", requiredCredits: 24 },
-    { id: "elective", category: "major_elective", requiredCredits: 45 },
-  ] as const
-).map((row) => ({ ...row, trackId: null, sourceUrl: null }));
 
 function graduationRequirements({
   major,
@@ -21,12 +17,12 @@ function graduationRequirements({
 }: PreviewState["settings"]) {
   const majorId = majors.find((item) => item.name === major)?.id;
   const items =
-    majorId === "ce" && admissionYear === "2026" ? requirements : [];
+    majorId === requirementProfile.majorId &&
+    admissionYear === requirementProfile.admissionYear
+      ? requirements
+      : [];
   return { items, status: items.length ? "available" : "unknown" };
 }
-
-// Credits earned before the sample plan, excluding courses in the planner.
-const previousCredits = { total: 28, required: 3, elective: 6 };
 
 export function mockProgress(state: PreviewState) {
   const earned = { ...previousCredits };

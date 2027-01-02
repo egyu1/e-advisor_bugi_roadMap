@@ -1,5 +1,4 @@
 "use client";
-import { maxTerms } from "../model/roadmap-mock";
 import { offeringStatus } from "@/lib/terms";
 
 import { useState } from "react";
@@ -27,7 +26,7 @@ import {
   termLabel,
   nextTerm,
 } from "../model/prototype-data";
-import { creditLimits } from "../model/mock-data";
+import { creditLimits, maxTerms } from "@/mocks/academic.mock";
 import { GraduationSummary } from "./GraduationSummary";
 import { RoadmapTabs } from "./RoadmapTabs";
 

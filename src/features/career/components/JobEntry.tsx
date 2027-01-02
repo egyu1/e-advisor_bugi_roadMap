@@ -14,17 +14,14 @@ import {
   Select,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import {
-  jobsResponse,
-  TRACK_OPTIONS,
-} from "@/features/roadmap/model/mock-data";
+import { jobsResponse } from "@/mocks/job.mock";
+import { TRACK_OPTIONS } from "@/mocks/track.mock";
 import {
   interests,
   courseOptions,
   quickJobs,
-  recommendJobs,
-  type Job,
-} from "../model/job-recommendations";
+} from "@/mocks/job-recommendations.mock";
+import { recommendJobs, type Job } from "../model/job-recommendations";
 
 type Result = ReturnType<typeof recommendJobs>;
 type Detail = { job: Job; reason?: string; firstProject?: string | null };

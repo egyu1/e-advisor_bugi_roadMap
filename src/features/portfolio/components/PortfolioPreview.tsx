@@ -14,7 +14,7 @@ import {
   Dialog,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { jobsResponse } from "@/features/roadmap/model/mock-data";
+import { jobsResponse } from "@/mocks/job.mock";
 import { student, samplePortfolio, posting } from "@/mocks/portfolio.mock";
 import {
   labels,

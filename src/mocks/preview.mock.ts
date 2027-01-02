@@ -6,7 +6,7 @@ import {
   COURSES,
 } from "@/features/roadmap/model/prototype-data";
 import { mockProgress } from "@/features/roadmap/model/graduation";
-import { meResponse } from "@/features/roadmap/model/mock-data";
+import { meResponse } from "@/mocks/student.mock";
 const { semesters, settings } = INITIAL_STATE;
 const [first, second] = semesters;
 function courseLabel(id: string) {

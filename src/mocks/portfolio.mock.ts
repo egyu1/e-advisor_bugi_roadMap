@@ -1,20 +1,11 @@
-import { majors, jobsResponse } from "@/features/roadmap/model/mock-data";
+import { majors } from "@/mocks/academic.mock";
+import { jobsResponse } from "@/mocks/job.mock";
 import {
   splitPortfolio,
   type Portfolio,
 } from "@/features/portfolio/model/portfolio-api";
-// 포트폴리오 시안은 로드맵과 다른 학번의 /api/me 예시를 사용한다.
-export const portfolioMeResponse = {
-  id: "4cad6c49-3448-41f3-b938-444c2a1ea1d2",
-  email: "haneul@example.com",
-  profile: {
-    name: "김하늘",
-    majorId: "ce",
-    currentGrade: 3,
-    admissionYear: 2024,
-    trackIds: [],
-  },
-};
+import { portfolioMeResponse } from "./student.mock";
+
 const { profile, email } = portfolioMeResponse;
 export const student = {
   name: profile.name,
