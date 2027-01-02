@@ -98,7 +98,7 @@ export const COURSES: PreviewCourse[] = [
     name: "알고리즘",
     category: "전필",
     credits: 3,
-    terms: TERMS,
+    terms: TERMS.filter(term=>term!=="2028-1"),
     description: "문제 해결을 위한 알고리즘의 설계와 분석을 학습합니다.",
   },
   {

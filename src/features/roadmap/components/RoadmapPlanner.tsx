@@ -7,7 +7,6 @@ import {
   Accordion,
   Button,
   ButtonLink,
-  ConfirmDialog,
   EmptyState,
   Notice,
 } from "@/components/ui";
@@ -27,6 +26,8 @@ import {
 import { creditLimits } from "../model/mock-data";
 import { GraduationSummary } from "./GraduationSummary";
 import { RoadmapTabs } from "./RoadmapTabs";
+
+import { PlannerSteps, particle, type PlannerStep } from "./PlannerSteps";
 
 export function RoadmapPlanner() {
   const params = useSearchParams();
@@ -57,13 +58,13 @@ function RoadmapPlannerView() {
         : [...openTerms, id],
     );
   }
-  const [confirmAdd, setConfirmAdd] = useState(false);
+  const [step, setStep] = useState<PlannerStep | null>(null);
   const nextSemester = state.semesters.length
     ? nextTerm(state.semesters[state.semesters.length - 1].id)
     : state.settings.startTerm;
 
   function addSemester() {
-    setConfirmAdd(false);
+    setStep(null);
     if (state.semesters.length >= 16) {
       setError("미리보기에서는 최대 16학기까지 추가할 수 있습니다.");
       return;
@@ -83,27 +84,40 @@ function RoadmapPlannerView() {
     }));
     setExpanded([...openTerms, id]);
     setError("");
-    setMessage(`${termLabel(id)}를 추가했습니다.`);
+    setMessage("");
+    setStep({ kind: "added" });
   }
   function moveCourse(fromId: string, courseId: string, toId: string) {
     const source = state.semesters.find((s) => s.id === fromId);
     const destination = state.semesters.find((s) => s.id === toId);
     const item = source?.courses.find((c) => c.courseId === courseId);
-    if (!destination || !item || fromId === toId) return;
-    const course = courseById(courseId);
-    if (!course.terms.includes(toId)) {
-      setError(
-        `${course.name}의 ${termLabel(toId)} 개설 정보를 확인할 수 없습니다. 다른 학기를 선택해 주세요.`,
-      );
+    if (!source || !destination || !item || fromId === toId) {
+      setStep(null);
       return;
     }
-    if (
-      semesterCredits(destination) + course.credits >
-      destination.creditLimit
-    ) {
-      setError(
-        `${termLabel(toId)}의 학점 상한은 ${destination.creditLimit}학점입니다. 이동 후 학점이 상한을 넘습니다.`,
-      );
+    const course = courseById(courseId);
+    const total = semesterCredits(destination) + course.credits;
+    const request = { kind: "move" as const, from: fromId, courseId };
+    if (!course.terms.includes(toId)) {
+      setStep({
+        ...request,
+        issue: {
+          section: "미개설",
+          title: "이 학기에는 열리지 않아요",
+          description: `${course.name} · ${termLabel(toId)}에는 개설되지 않아요.`,
+        },
+      });
+      return;
+    }
+    if (total > destination.creditLimit) {
+      setStep({
+        ...request,
+        issue: {
+          section: "학점 상한",
+          title: `${total - destination.creditLimit}학점이 초과돼요`,
+          description: `이동하면 ${total} / ${destination.creditLimit}학점이에요.\n다른 학기를 선택하거나 기존 과목을 빼 주세요.`,
+        },
+      });
       return;
     }
     updatePrototype((current) => ({
@@ -117,7 +131,13 @@ function RoadmapPlannerView() {
       ),
     }));
     setError("");
-    setMessage(`${course.name}을 ${termLabel(toId)}로 이동했습니다.`);
+    setMessage("");
+    setExpanded([...new Set([...openTerms, toId])]);
+    setStep({
+      kind: "moved",
+      title: `${course.name}${particle(course.name)} 옮겼어요`,
+      description: `${termLabel(fromId)}　${semesterCredits(source)} → ${semesterCredits(source) - course.credits}학점\n${termLabel(toId)}　${semesterCredits(destination)} → ${total}학점`,
+    });
   }
   function removeCourse(term: string, id: string) {
     updatePrototype((current) => ({
@@ -132,14 +152,29 @@ function RoadmapPlannerView() {
     setMessage(`${courseById(id).name}을 계획에서 삭제했습니다.`);
   }
   function save() {
+    setStep(null);
     if (savePrototype()) {
       setError("");
-      setMessage("로드맵을 이 브라우저에 저장했습니다.");
+      setMessage("");
+      setStep({ kind: "saved" });
     } else
       setError(
         "저장하지 못했습니다. 브라우저의 저장 공간 설정을 확인해 주세요.",
       );
   }
+  if (step)
+    return (
+      <PlannerSteps
+        step={step}
+        semesters={state.semesters}
+        next={nextSemester}
+        limit={state.settings.creditLimit}
+        change={setStep}
+        add={addSemester}
+        move={moveCourse}
+        save={save}
+      />
+    );
   return (
     <AdvisorShell
       title="내 진로로드맵"
@@ -157,14 +192,6 @@ function RoadmapPlannerView() {
         </>
       }
     >
-      <ConfirmDialog
-        open={confirmAdd}
-        title="다음 학기를 추가할까요?"
-        description={`${termLabel(nextSemester)} · 상한 ${state.settings.creditLimit}학점`}
-        confirmLabel="학기 추가"
-        onConfirm={addSemester}
-        onClose={() => setConfirmAdd(false)}
-      />
       <RoadmapTabs active="plan" />
       {error ? (
         <Notice error>{error}</Notice>
@@ -173,11 +200,7 @@ function RoadmapPlannerView() {
       ) : target && added?.length ? (
         <Notice>
           {termLabel(target.id)}에 {added.join(", ")}
-          {(added.at(-1)!.charCodeAt(added.at(-1)!.length - 1) - 44032) % 28 ===
-          0
-            ? "를"
-            : "을"}{" "}
-          담았습니다.
+          {particle(added.join(", "))} 담았습니다.
         </Notice>
       ) : null}
       <div className="advisor-grid advisor-grid-roadmap">
@@ -188,7 +211,10 @@ function RoadmapPlannerView() {
               <ButtonLink href={ROUTES.ROADMAP_COURSES}>
                 과목 검색·추천
               </ButtonLink>
-              <Button variant="secondary" onClick={() => setConfirmAdd(true)}>
+              <Button
+                variant="secondary"
+                onClick={() => setStep({ kind: "add" })}
+              >
                 + 학기 추가
               </Button>
             </div>
@@ -235,25 +261,20 @@ function RoadmapPlannerView() {
                                 <span>
                                   {course.category} · {course.credits}학점
                                 </span>
-                                <select
-                                  aria-label={`${course.name} 이동할 학기`}
-                                  value={semester.id}
-                                  onChange={(e) =>
-                                    moveCourse(
-                                      semester.id,
-                                      item.courseId,
-                                      e.target.value,
-                                    )
+                                <button
+                                  type="button"
+                                  className="advisor-tab advisor-tab-soft"
+                                  aria-label={`${course.name} 이동`}
+                                  onClick={() =>
+                                    setStep({
+                                      kind: "move",
+                                      from: semester.id,
+                                      courseId: item.courseId,
+                                    })
                                   }
                                 >
-                                  {state.semesters.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                      {s.id === semester.id
-                                        ? "이동"
-                                        : termLabel(s.id)}
-                                    </option>
-                                  ))}
-                                </select>
+                                  이동
+                                </button>
                                 <button
                                   type="button"
                                   className="advisor-remove"
