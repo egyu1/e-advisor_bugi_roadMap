@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell, Bugi } from "@/components/layout/AdvisorShell";
 import {
   Badge,
@@ -37,6 +38,7 @@ export function CourseProgress() {
     semester?.courses.find((c) => c.status === "in-progress") ??
     semester?.courses[0];
   const [status, setStatus] = useState<CourseStatus | null>(null);
+  const [step, setStep] = useState<"form" | "confirm" | "complete">("form");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const progress = mockProgress(state);
@@ -65,6 +67,14 @@ export function CourseProgress() {
   function save(event: FormEvent) {
     event.preventDefault();
     if (!semester || !entry) return;
+    if (status === "completed" && entry.status !== "completed") {
+      setStep("confirm");
+      return;
+    }
+    commit();
+  }
+  function commit() {
+    if (!semester || !entry) return;
     const newStatus = status ?? entry.status;
     const saved = savePrototype((current) => ({
       ...current,
@@ -79,6 +89,7 @@ export function CourseProgress() {
           : s,
       ),
     }));
+    setStep(saved && newStatus === "completed" ? "complete" : "form");
     if (saved) {
       setError("");
       setMessage(
@@ -89,6 +100,68 @@ export function CourseProgress() {
         "이수 상태를 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.",
       );
     }
+  }
+  if (step === "confirm" && entry) {
+    const course = courseById(entry.courseId);
+    return (
+      <EntryShell
+        section="이수 기록"
+        title={course.name}
+        description={
+          label +
+          " · " +
+          (course.category === "전필"
+            ? "전공필수"
+            : course.category === "전선"
+              ? "전공선택"
+              : "교양") +
+          " " +
+          course.credits +
+          "학점"
+        }
+      >
+        <Button onClick={commit}>이수 완료로 저장</Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setStatus(null);
+            setStep("form");
+          }}
+        >
+          {STATUS_LABELS[entry.status]} 유지
+        </Button>
+      </EntryShell>
+    );
+  }
+  if (step === "complete" && semester) {
+    const required = progress.requirements.find(
+      (r) => r.category === "major_required",
+    );
+    return (
+      <EntryShell
+        section="이수 완료"
+        title="한 걸음 더 올라왔어요!"
+        description={
+          <>
+            총 이수 {progress.totalCredits} /{" "}
+            {progress.requiredCredits ?? "미정"}학점
+            {required && (
+              <>
+                {" "}
+                · 전공필수 {required.earned} / {required.requiredCredits}학점
+              </>
+            )}
+            <br />
+            이번 학기 {completedCredits} / {semesterCredits(semester)}학점 ·{" "}
+            {completedCount} / {courseCount}과목 완료
+          </>
+        }
+      >
+        <ButtonLink variant="primary" href={ROUTES.ROADMAP}>
+          계획으로 돌아가기
+        </ButtonLink>
+      </EntryShell>
+    );
   }
   return (
     <AdvisorShell
