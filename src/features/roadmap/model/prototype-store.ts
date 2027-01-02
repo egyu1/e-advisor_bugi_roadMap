@@ -9,7 +9,20 @@ import {
   type PreviewState,
 } from "./prototype-data";
 
-const STORAGE_KEY = "bugi-roadmap-prototype-v1";
+const baseKey = "bugi-roadmap-prototype-v1";
+function storageKey() {
+  return sessionStorage.getItem("bugi-active-plan") ?? baseKey;
+}
+
+export function selectPrototype(userId?: string) {
+  const key = userId ? `${baseKey}:${userId}` : baseKey;
+  if (initialized && storageKey() === key) return snapshot !== INITIAL_STATE;
+  sessionStorage.setItem("bugi-active-plan", key);
+  snapshot = readSavedState();
+  initialized = true;
+  listeners.forEach((listener) => listener());
+  return snapshot !== INITIAL_STATE;
+}
 const listeners = new Set<() => void>();
 let snapshot: PreviewState = INITIAL_STATE;
 let initialized = false;
@@ -22,6 +35,7 @@ function isPreviewState(value: unknown): value is PreviewState {
     typeof v.title === "string" &&
     !!v.settings &&
     typeof v.settings.job === "string" &&
+    (v.settings.track === undefined || typeof v.settings.track === "string") &&
     typeof v.settings.major === "string" &&
     /^\d{4}$/.test(v.settings.admissionYear) &&
     /^\d{4}-[12]$/.test(v.settings.startTerm) &&
@@ -98,7 +112,7 @@ const officialCodes: Record<string, string> = {
 function readSavedState(): PreviewState {
   try {
     const value: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? "null",
+      localStorage.getItem(storageKey()) ?? "null",
     );
     if (
       value &&
@@ -133,7 +147,7 @@ function getSnapshot() {
   return snapshot;
 }
 function onStorage(event: StorageEvent) {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  if (event.key !== storageKey() && event.key !== null) return;
   snapshot = readSavedState();
   listeners.forEach((listener) => listener());
 }
@@ -161,7 +175,7 @@ export function savePrototype(
   try {
     const current = getSnapshot();
     const next = update ? update(current) : current;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(storageKey(), JSON.stringify(next));
     snapshot = next;
     listeners.forEach((listener) => listener());
     return true;

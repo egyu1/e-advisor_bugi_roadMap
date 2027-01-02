@@ -72,7 +72,7 @@ export function ActivityPlans() {
   return (
     <AdvisorShell
       title="직무 관련 비교과 추천"
-      description={`${settings.job} · 활동을 선택해 로드맵에 담습니다.`}
+      description={`${settings.job || settings.track} · 활동을 선택해 로드맵에 담습니다.`}
       studentSummary={studentSummary(settings)}
       season="fall"
       pose={saved ? 5 : 14}

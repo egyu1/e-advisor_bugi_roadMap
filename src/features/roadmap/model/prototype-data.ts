@@ -49,6 +49,8 @@ export function plansFor(
 }
 
 export interface PreviewSettings {
+  grade?: 1 | 2;
+  track?: string;
   job: string;
   major: string;
   admissionYear: string;
@@ -79,7 +81,7 @@ const defaultJob = jobsResponse.items.find(
 export function studentSummary(settings: PreviewSettings) {
   return [
     settings.major + " 전공",
-    profile.currentGrade && profile.currentGrade + "학년",
+    (settings.grade ?? profile.currentGrade) + "학년",
   ]
     .filter(Boolean)
     .join(" · ");
