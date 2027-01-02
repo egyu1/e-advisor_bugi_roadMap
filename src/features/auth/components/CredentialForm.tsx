@@ -105,7 +105,6 @@ export function CredentialForm({
             className="entry-input"
             type={showPassword ? "text" : "password"}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={signup ? 8 : undefined}
