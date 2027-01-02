@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui";
@@ -12,7 +13,6 @@ import { LoadingPreview } from "./LoadingPreview";
 import { UiPreview } from "./UiPreview";
 
 const STATES = [
-  { id: "loading", label: "부기 로딩 애니메이션" },
   { id: "login-error", label: "로그인 실패" },
   { id: "confirm-error", label: "인증 만료" },
   { id: "recommend-error", label: "추천 실패" },
@@ -62,6 +62,16 @@ const DETAILS = {
     secondary: "다른 과목 찾기",
     back: ROUTES.ROADMAP_COURSES,
     illustration: "failure",
+  },
+  "link-error": {
+    section: "링크 오류",
+    title: "결과물 주소를 확인해 주세요",
+    description: "https:// 로 시작하는 전체 주소를 입력해 주세요.",
+    primary: "주소 수정",
+    href: ROUTES.PORTFOLIO,
+    secondary: "상태 미리보기",
+    back: ROUTES.STATUS_PREVIEW,
+    illustration: "campus",
   },
   "pdf-error": {
     section: "PDF 오류",
@@ -142,10 +152,27 @@ export function StatusPreview() {
           {item.label}
         </ButtonLink>
       ))}
-      <ButtonLink href={`${ROUTES.STATUS_PREVIEW}?state=ui`}>
-        공통 UI 미리보기
-      </ButtonLink>
       <ButtonLink href={ROUTES.HOME}>시작으로</ButtonLink>
+      <nav className="entry-preview-tools" aria-label="추가 미리보기">
+        <Link
+          className="entry-preview-link"
+          href={ROUTES.STATUS_PREVIEW + "?state=loading"}
+        >
+          부기 로딩 애니메이션
+        </Link>
+        <Link
+          className="entry-preview-link"
+          href={ROUTES.STATUS_PREVIEW + "?state=ui"}
+        >
+          공통 UI 미리보기
+        </Link>
+        <Link
+          className="entry-preview-link"
+          href={ROUTES.STATUS_PREVIEW + "?state=link-error"}
+        >
+          링크 오류
+        </Link>
+      </nav>
     </EntryShell>
   );
 }
