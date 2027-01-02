@@ -1,4 +1,5 @@
 "use client";
+import { offeringStatus } from "@/lib/terms";
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -61,9 +62,8 @@ function CourseSearchForm() {
   }
   const results = COURSES.filter(
     (c) =>
-      c.count === undefined &&
       (mode !== "recommended" || c.recommended) &&
-      (!offered || c.terms.includes(selectedTerm)) &&
+      (!offered || offeringStatus(c.offerings, selectedTerm) !== "none") &&
       `${c.name} ${c.description ?? ""} ${c.evidence?.excerpt ?? ""}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -110,7 +110,7 @@ function CourseSearchForm() {
       return;
     }
     const unavailable = selectedCourses.find(
-      (c) => !c.terms.includes(selectedTerm),
+      (c) => offeringStatus(c.offerings, selectedTerm) === "none",
     );
     if (unavailable) {
       setError(
@@ -235,10 +235,18 @@ function CourseSearchForm() {
               <div>
                 <h3 className="advisor-strong">{course.name}</h3>
                 <p className="advisor-caption">
-                  {course.category === "전필" ? "전공필수" : "전공선택"} ·{" "}
-                  {course.credits}학점 ·{" "}
-                  {course.terms.includes(selectedTerm)
-                    ? termLabel(selectedTerm) + " 개설 예시"
+                  {course.category === "전필"
+                    ? "전공필수"
+                    : course.category === "전선"
+                      ? "전공선택"
+                      : "교양"}{" "}
+                  · {course.credits}학점 ·{" "}
+                  {offeringStatus(course.offerings, selectedTerm) !== "none"
+                    ? termLabel(selectedTerm) +
+                      (offeringStatus(course.offerings, selectedTerm) ===
+                      "expected"
+                        ? " 개설 예상"
+                        : " 개설 예시")
                     : "개설 정보 없음"}
                 </p>
               </div>
@@ -254,11 +262,13 @@ function CourseSearchForm() {
                         강의계획서에서 확인한 내용
                       </h3>
                       <strong>
-                        {course.evidence.week}주차 수업계획 〈
-                        {course.evidence.title}〉
+                        {course.evidence.week
+                          ? course.evidence.week + "주차 수업계획"
+                          : "과목 개요"}{" "}
+                        〈{course.evidence.title}〉
                       </strong>
                       <p className="advisor-caption">
-                        자료 · {course.name} 강의계획서 / 업로드 자료 예시
+                        자료 · {course.evidence.source}
                       </p>
                     </div>
                   )}
@@ -277,14 +287,14 @@ function CourseSearchForm() {
                       className="advisor-inset advisor-inset-blue"
                       id="syllabus-excerpt"
                     >
-                      <strong>{course.name} 강의계획서</strong>
+                      <strong>{course.evidence.source}</strong>
                       <p className="advisor-body">
-                        {course.evidence.week}주차 · {course.evidence.title}
+                        {course.evidence.week
+                          ? course.evidence.week + "주차"
+                          : "과목 개요"}{" "}
+                        · {course.evidence.title}
                       </p>
                       <p className="advisor-body">{course.evidence.excerpt}</p>
-                      <p className="advisor-caption">
-                        기존 와이어프레임의 강의계획서 예시
-                      </p>
                     </div>
                   )}
                 </>

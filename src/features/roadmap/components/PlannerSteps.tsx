@@ -1,3 +1,4 @@
+import { offeringStatus } from "@/lib/terms";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button } from "@/components/ui";
 import {
@@ -124,7 +125,7 @@ export function PlannerSteps({
                 onClick={() => move(step.from, course.id, s.id)}
               >
                 {termLabel(s.id)}　·　
-                {course.terms.includes(s.id)
+                {offeringStatus(course.offerings, s.id) !== "none"
                   ? `${semesterCredits(s)} / ${s.creditLimit}학점`
                   : "미개설"}
               </Button>

@@ -1,4 +1,6 @@
 "use client";
+import { maxTerms } from "../model/roadmap-mock";
+import { offeringStatus } from "@/lib/terms";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -65,8 +67,8 @@ function RoadmapPlannerView() {
 
   function addSemester() {
     setStep(null);
-    if (state.semesters.length >= 16) {
-      setError("미리보기에서는 최대 16학기까지 추가할 수 있습니다.");
+    if (state.semesters.length >= maxTerms) {
+      setError(`최대 ${maxTerms}학기까지 추가할 수 있습니다.`);
       return;
     }
     const id = nextSemester;
@@ -98,7 +100,7 @@ function RoadmapPlannerView() {
     const course = courseById(courseId);
     const total = semesterCredits(destination) + course.credits;
     const request = { kind: "move" as const, from: fromId, courseId };
-    if (!course.terms.includes(toId)) {
+    if (offeringStatus(course.offerings, toId) === "none") {
       setStep({
         ...request,
         issue: {

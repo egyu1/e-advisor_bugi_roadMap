@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { maxCreditLimit, maxTerms } from "./roadmap-mock";
 import { COURSES, INITIAL_STATE, type PreviewState } from "./prototype-data";
 
 const STORAGE_KEY = "bugi-roadmap-prototype-v1";
@@ -20,29 +21,31 @@ function isPreviewState(value: unknown): value is PreviewState {
     /^\d{4}$/.test(v.settings.admissionYear) &&
     /^\d{4}-[12]$/.test(v.settings.startTerm) &&
     Number.isInteger(v.settings.creditLimit) &&
-    v.settings.creditLimit >= 1 &&
-    v.settings.creditLimit <= 30 &&
+    v.settings.creditLimit >= 0 &&
+    v.settings.creditLimit <= maxCreditLimit &&
     !!v.share &&
     ["private", "public"].includes(v.share.visibility) &&
     [v.share.title, v.share.courses, v.share.activities, v.share.memos].every(
       (item) => typeof item === "boolean",
     ) &&
     Array.isArray(v.semesters) &&
-    v.semesters.length <= 30 &&
+    v.semesters.length <= maxTerms &&
     new Set(v.semesters.map((s) => s?.id)).size === v.semesters.length &&
     v.semesters.every(
       (s) =>
         s &&
         /^\d{4}-[12]$/.test(s.id) &&
         Number.isInteger(s.creditLimit) &&
-        s.creditLimit >= 1 &&
-        s.creditLimit <= 30 &&
+        s.creditLimit >= 0 &&
+        s.creditLimit <= maxCreditLimit &&
         (s.activity === undefined || typeof s.activity === "string") &&
         (s.activityPlans === undefined ||
           (Array.isArray(s.activityPlans) &&
             s.activityPlans.every(
               (plan) =>
                 plan &&
+                (plan.activityId === undefined ||
+                  typeof plan.activityId === "string") &&
                 typeof plan.title === "string" &&
                 typeof plan.memo === "string",
             ))) &&
@@ -60,11 +63,46 @@ function isPreviewState(value: unknown): value is PreviewState {
   );
 }
 
+// 구 버전에서 한 행으로 묶어 보여 주던 과목도 개별 상태를 보존한다.
+const legacyCodes: Record<string, string[]> = {
+  "data-structures": ["DS"],
+  oop: ["OOP"],
+  "digital-logic": ["DL"],
+  "general-three": ["WR", "ENG", "SOC"],
+  algorithms: ["ALG"],
+  database: ["DB"],
+  "elective-two": ["LIN", "JAVA"],
+  "operating-systems": ["OS"],
+  "software-engineering": ["SE"],
+  "elective-one": ["CLOUD"],
+  networks: ["NET"],
+  security: ["SEC"],
+  web: ["WEB"],
+};
 function readSavedState(): PreviewState {
   try {
     const value: unknown = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? "null",
     );
+    if (
+      value &&
+      typeof value === "object" &&
+      "semesters" in value &&
+      Array.isArray(value.semesters)
+    ) {
+      for (const semester of value.semesters) {
+        if (Array.isArray(semester?.courses))
+          semester.courses = semester.courses.flatMap(
+            (item: { courseId: string }) =>
+              Object.hasOwn(legacyCodes, item.courseId)
+                ? legacyCodes[item.courseId].map((courseId) => ({
+                    ...item,
+                    courseId,
+                  }))
+                : [item],
+          );
+      }
+    }
     return isPreviewState(value) ? value : INITIAL_STATE;
   } catch {
     return INITIAL_STATE;

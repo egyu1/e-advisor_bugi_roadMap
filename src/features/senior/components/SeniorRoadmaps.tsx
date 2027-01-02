@@ -1,5 +1,7 @@
 "use client";
+import { offeringStatus } from "@/lib/terms";
 
+import { SENIOR_ROADMAPS } from "../roadmaps-mock";
 import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
@@ -14,7 +16,6 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
-  SENIOR_ROADMAPS,
   INITIAL_STATE,
   courseById,
   nextTerm,
@@ -43,7 +44,12 @@ export function SeniorRoadmaps() {
   function copy() {
     if (!roadmap) return;
     const start = state.settings.startTerm;
-    const terms = [start, nextTerm(start), nextTerm(nextTerm(start))];
+    let next = start;
+    const terms = roadmap.semesters.map(() => {
+      const term = next;
+      next = nextTerm(term);
+      return term;
+    });
     const saved = savePrototype((current) => ({
       ...current,
       title: `${roadmap.title} · 내 로드맵`,
@@ -73,8 +79,8 @@ export function SeniorRoadmaps() {
       semester.courses
         .filter(
           (c) =>
-            !courseById(c.courseId).terms.includes(semester.id) ||
-            courseById(c.courseId).reviewOnCopy,
+            offeringStatus(courseById(c.courseId).offerings, semester.id) !==
+            "listed",
         )
         .map((c) => ({ term: semester.id, name: courseById(c.courseId).name })),
     );
