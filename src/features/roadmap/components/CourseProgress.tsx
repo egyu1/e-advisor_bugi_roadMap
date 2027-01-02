@@ -12,7 +12,7 @@ import {
   Field,
   Notice,
 } from "@/components/ui";
-import { mockProgress } from "../model/graduation";
+import { mockProgress, mockResult } from "../model/graduation";
 import { MajorProgress } from "./MajorProgress";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
@@ -42,21 +42,10 @@ export function CourseProgress() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const progress = mockProgress(state);
-  const completed =
-    semester?.courses.filter((c) => c.status === "completed") ?? [];
-  const completedCredits = completed.reduce(
-    (sum, c) => sum + courseById(c.courseId).credits,
-    0,
-  );
-  const courseCount =
-    semester?.courses.reduce(
-      (sum, c) => sum + (courseById(c.courseId).count ?? 1),
-      0,
-    ) ?? 0;
-  const completedCount = completed.reduce(
-    (sum, c) => sum + (courseById(c.courseId).count ?? 1),
-    0,
-  );
+  const result = mockResult(state).terms.find((t) => t.term === semester?.id);
+  const completedCredits = result?.completedCredits ?? 0;
+  const courseCount = result?.plannedCourses ?? 0;
+  const completedCount = result?.completedCourses ?? 0;
   const percent = progress.requiredCredits
     ? Math.min(
         100,
