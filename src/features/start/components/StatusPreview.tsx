@@ -1,5 +1,6 @@
 "use client";
 
+import { preview } from "../preview-mock";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
@@ -56,9 +57,12 @@ const DETAILS = {
     section: "중복 과목",
     title: "이미 담은 과목이에요",
     description:
-      "컴퓨터네트워크 · 2027년 2학기\n기존 계획은 그대로 유지했어요.",
+      preview.duplicate +
+      " · " +
+      preview.summary +
+      "\n기존 계획은 그대로 유지했어요.",
     primary: "담은 과목 보기",
-    href: `${ROUTES.ROADMAP}?term=2027-2`,
+    href: `${ROUTES.ROADMAP}?term=${preview.term}`,
     secondary: "다른 과목 찾기",
     back: ROUTES.ROADMAP_COURSES,
     illustration: "failure",

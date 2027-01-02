@@ -1,3 +1,4 @@
+import { preview } from "../preview-mock";
 import { useState } from "react";
 import {
   Accordion,
@@ -63,7 +64,7 @@ export function UiPreview() {
             aria-label="오류 예시"
             aria-invalid="true"
             aria-describedby="email-error"
-            defaultValue="student@"
+            defaultValue={preview.invalidEmail}
           />
           <p id="email-error" className="text-danger">
             이메일 주소를 확인하세요.
@@ -74,7 +75,7 @@ export function UiPreview() {
             <option value="" disabled>
               학기 선택
             </option>
-            <option>2027년 2학기</option>
+            <option>{preview.summary}</option>
           </Select>
         </Card>
         <Card title="선택과 학업 정보">
@@ -107,13 +108,21 @@ export function UiPreview() {
             <Badge variant="completed">이수 완료</Badge>
             <Badge variant="ongoing">수강 중</Badge>
           </div>
-          <ProgressBar label="총 학점" value={34} max={130} />
+          {preview.progress.requiredCredits !== null ? (
+            <ProgressBar
+              label="총 학점"
+              value={preview.progress.totalCredits}
+              max={preview.progress.requiredCredits}
+            />
+          ) : (
+            <span>졸업요건 미정</span>
+          )}
           <Accordion
-            summary="2027년 2학기"
+            summary={preview.summary}
             open={open}
             onToggle={() => setOpen(!open)}
           >
-            <p className="mt-3">자료구조 · 전공필수 · 3학점</p>
+            <p className="mt-3">{preview.course}</p>
           </Accordion>
         </Card>
         <Card title="모달">
@@ -126,7 +135,7 @@ export function UiPreview() {
           <ConfirmDialog
             open={modal === "add"}
             title="다음 학기를 추가할까요?"
-            description="2028년 2학기 · 상한 18학점"
+            description={preview.next + " · 상한 " + preview.limit + "학점"}
             confirmLabel="학기 추가"
             onClose={() => setModal(null)}
             onConfirm={() => {
@@ -137,7 +146,7 @@ export function UiPreview() {
           <Dialog
             open={modal === "move"}
             title="과목 이동"
-            description="알고리즘 · 전공필수 3학점"
+            description={preview.move}
             onClose={() => setModal(null)}
           >
             <Select
@@ -145,8 +154,8 @@ export function UiPreview() {
               value={term}
               onChange={(e) => setTerm(e.target.value)}
             >
-              <option value="next">2028년 2학기</option>
-              <option value="full">2027년 1학기</option>
+              <option value="next">{preview.next}</option>
+              <option value="full">{preview.firstTerm}</option>
             </Select>
             {term === "full" && (
               <Alert tone="error">학점 상한을 초과했어요.</Alert>

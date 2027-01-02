@@ -1,4 +1,5 @@
 "use client";
+import { meResponse } from "@/features/roadmap/model/mock-data";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -89,7 +90,7 @@ export function CredentialForm({
             className="entry-input"
             type="email"
             autoComplete="username"
-            placeholder="student@example.com"
+            placeholder={meResponse.email}
             maxLength={254}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
