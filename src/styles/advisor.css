@@ -751,6 +751,19 @@
 .advisor-list-item:first-child {
   padding-top: 0;
 }
+.advisor-course-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: transparent;
+  vertical-align: middle;
+}
+.advisor-course-status:hover {
+  border-color: var(--advisor-blue);
+}
 .advisor-success-text {
   color: #087452;
 }

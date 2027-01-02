@@ -65,6 +65,11 @@ export function CourseProgress() {
   function commit() {
     if (!semester || !entry) return;
     const newStatus = status ?? entry.status;
+    const saved = saveStatus(entry.courseId, newStatus);
+    setStep(saved && newStatus === "completed" ? "complete" : "form");
+  }
+  function saveStatus(targetCourseId: string, newStatus: CourseStatus) {
+    if (!semester) return false;
     const saved = savePrototype((current) => ({
       ...current,
       semesters: current.semesters.map((s) =>
@@ -72,22 +77,35 @@ export function CourseProgress() {
           ? {
               ...s,
               courses: s.courses.map((c) =>
-                c.courseId === entry.courseId ? { ...c, status: newStatus } : c,
+                c.courseId === targetCourseId ? { ...c, status: newStatus } : c,
               ),
             }
           : s,
       ),
     }));
-    setStep(saved && newStatus === "completed" ? "complete" : "form");
     if (saved) {
       setError("");
       setMessage(
-        `${courseById(entry.courseId).name} · ${STATUS_LABELS[newStatus]} 상태를 저장했습니다.`,
+        `${courseById(targetCourseId).name} · ${STATUS_LABELS[newStatus]} 상태를 저장했습니다.`,
       );
     } else {
+      setMessage("");
       setError(
         "이수 상태를 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.",
       );
+    }
+    return saved;
+  }
+  function toggleCompleted(targetCourseId: string) {
+    const target = semester?.courses.find(
+      (item) => item.courseId === targetCourseId,
+    );
+    if (!target) return;
+    const nextStatus =
+      target.status === "completed" ? "in-progress" : "completed";
+    if (saveStatus(targetCourseId, nextStatus)) {
+      setCourseId(targetCourseId);
+      setStatus(null);
     }
   }
   if (step === "confirm" && entry) {
@@ -225,6 +243,11 @@ export function CourseProgress() {
               비교과
             </button>
           </div>
+          {tab === "courses" && (
+            <p className="advisor-caption" id="progress-status-help">
+              상태를 누르면 바로 이수 완료되고, 다시 누르면 수강 중으로 바뀝니다.
+            </p>
+          )}
           <div>
             {tab === "courses" ? (
               semester?.courses.length ? (
@@ -235,9 +258,19 @@ export function CourseProgress() {
                       <strong>{course.name}</strong>
                       <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
-                        {item.status === "planned" ? (
-                          STATUS_LABELS[item.status]
-                        ) : (
+                        <button
+                          type="button"
+                          className="advisor-course-status"
+                          aria-label={`${course.name} 이수 완료`}
+                          aria-pressed={item.status === "completed"}
+                          aria-describedby="progress-status-help"
+                          title={
+                            item.status === "completed"
+                              ? "클릭하면 수강 중으로 변경합니다"
+                              : "클릭하면 이수 완료로 변경합니다"
+                          }
+                          onClick={() => toggleCompleted(item.courseId)}
+                        >
                           <Badge
                             variant={
                               item.status === "completed"
@@ -247,7 +280,7 @@ export function CourseProgress() {
                           >
                             {STATUS_LABELS[item.status]}
                           </Badge>
-                        )}
+                        </button>
                       </p>
                     </div>
                   );
