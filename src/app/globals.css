@@ -18,7 +18,7 @@
   --color-success: #09654b;
   --color-success-light: #def6ec;
   --radius-control: 9px;
-  --font-sans: "Noto Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
+  --font-sans: "Noto Sans KR Variable", "Noto Sans KR", "Pretendard", "Malgun Gothic", sans-serif;
 }
 
 /* 기존 화면의 CSS 변수와 공용 UI가 같은 팔레트를 사용합니다. */
@@ -37,6 +37,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family:
+    "Noto Sans KR Variable",
     "Pretendard",
     "Noto Sans KR",
     -apple-system,
