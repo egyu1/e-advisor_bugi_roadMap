@@ -2,7 +2,14 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink, Checkbox, Dialog, Select } from "@/components/ui";
+import {
+  SearchInput,
+  Button,
+  ButtonLink,
+  Checkbox,
+  Dialog,
+  Select,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { updatePrototype } from "@/features/roadmap/model/prototype-store";
 import {
@@ -124,8 +131,8 @@ export function JobEntry() {
                 .join("  ·  ")}
             </p>
             {result.recommendations.map((item) => (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="job-result"
                 key={item.job.id}
                 onClick={() => setDetail(item)}
@@ -135,7 +142,7 @@ export function JobEntry() {
                   <span>상세 보기</span>
                 </strong>
                 {item.reason}
-              </button>
+              </Button>
             ))}
           </div>
         ) : (
@@ -178,8 +185,7 @@ export function JobEntry() {
           </div>
         )}
         <div className="job-divider">또는 직접 찾아보기</div>
-        <input
-          type="search"
+        <SearchInput
           className="entry-explore-input"
           aria-label="직무명이나 관심 키워드 검색"
           placeholder="직무명이나 관심 키워드 검색"

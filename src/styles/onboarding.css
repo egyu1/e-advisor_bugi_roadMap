@@ -226,15 +226,8 @@
 .entry-custom-interest label {
   margin-bottom: -5px;
 }
-.entry-explore-input {
-  width: 100%;
-  min-width: 0;
+.entry-explore-input.advisor-input {
   min-height: 54px;
-  background: white;
-  border: 1px solid #b8cbe3;
-  border-radius: 9px;
-  padding: 10px;
-  font-size: 14px;
 }
 .entry-explore-input::placeholder {
   color: #36547a;
