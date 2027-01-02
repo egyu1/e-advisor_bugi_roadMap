@@ -138,8 +138,8 @@ export function PlannerSteps({
                     ? after - s.creditLimit + "학점 초과"
                     : "";
               return (
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   key={s.id}
                   disabled={!!reason}
                   onClick={() => move(step.from, course.id, s.id)}
@@ -155,7 +155,7 @@ export function PlannerSteps({
                     </small>
                   </span>
                   <b>{reason || "이동하기 →"}</b>
-                </button>
+                </Button>
               );
             })}
           </div>

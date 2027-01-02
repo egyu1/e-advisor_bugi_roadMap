@@ -6,6 +6,7 @@ import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import {
+  SearchInput,
   Button,
   ButtonLink,
   Card,
@@ -126,37 +127,36 @@ export function SeniorRoadmaps() {
       <div className="advisor-grid advisor-grid-senior">
         <Card title="공개 로드맵 찾기">
           <Field label="검색" htmlFor="senior-query">
-            <input
-              className="advisor-input"
+            <SearchInput
               id="senior-query"
-              type="search"
               value={search}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="직무 또는 로드맵 제목으로 검색"
             />
           </Field>
           <div className="advisor-row" role="group" aria-label="전공 필터">
-            <button
-              className={`advisor-tab advisor-tab-soft ${majorOnly ? "is-active" : ""}`}
+            <Button
+              variant="tab"
               onClick={() => setMajorOnly(true)}
               aria-pressed={majorOnly}
             >
               {state.settings.major}
-            </button>
-            <button
-              className={`advisor-tab advisor-tab-soft ${!majorOnly ? "is-active" : ""}`}
+            </Button>
+            <Button
+              variant="tab"
               onClick={() => setMajorOnly(false)}
               aria-pressed={!majorOnly}
             >
               모든 전공
-            </button>
+            </Button>
           </div>
           <p className="advisor-caption" role="status">
             검색 결과 {results.length}건
           </p>
           <div className="grid gap-2 max-h-[52dvh] overflow-y-auto p-1">
             {results.map((item) => (
-              <button
+              <Button
+                variant="plain"
                 key={item.id}
                 className={`advisor-result ${roadmap?.id === item.id ? "is-selected" : ""}`}
                 onClick={() => setSelected(item.id)}
@@ -169,7 +169,7 @@ export function SeniorRoadmaps() {
                 <span className="advisor-caption">
                   {roadmap?.id === item.id ? "선택된 로드맵" : "자세히 보기"}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
           {!results.length && (

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, Card, Field, Notice } from "@/components/ui";
+import { Input, Select, Button, Card, Field, Notice } from "@/components/ui";
 import {
   INITIAL_STATE,
   studentSummary,
@@ -92,9 +92,8 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
         <div className="advisor-stack">
           <Card title="목표 직무" className="advisor-card-large">
             <Field label="직무 검색" htmlFor="career-job">
-              <input
+              <Input
                 id="career-job"
-                className="advisor-input"
                 list="career-jobs"
                 value={settings.job}
                 onChange={(e) => set("job", e.target.value)}
@@ -123,21 +122,19 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
           <Card title="학업 조건" className="advisor-card-large">
             <div className="advisor-field-grid">
               <Field label="전공" htmlFor="career-major">
-                <select
+                <Select
                   id="career-major"
-                  className="advisor-input"
                   value={settings.major}
                   onChange={(e) => set("major", e.target.value)}
                 >
                   {majors.map((major) => (
                     <option key={major.id}>{major.name}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="시작 학기" htmlFor="career-term">
-                <select
+                <Select
                   id="career-term"
-                  className="advisor-input"
                   value={settings.startTerm}
                   onChange={(e) => set("startTerm", e.target.value)}
                 >
@@ -149,12 +146,11 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                         ` · ${Number(term.slice(0, 4)) - Number(settings.admissionYear) + 1}학년`}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="입학년도 · 적용 졸업요건" htmlFor="career-year">
-                <select
+                <Select
                   id="career-year"
-                  className="advisor-input"
                   value={settings.admissionYear}
                   onChange={(e) => set("admissionYear", e.target.value)}
                 >
@@ -163,12 +159,11 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                       {year}학번 졸업요건
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="시작 학기 학점 상한" htmlFor="career-limit">
-                <select
+                <Select
                   id="career-limit"
-                  className="advisor-input"
                   value={settings.creditLimit}
                   onChange={(e) => set("creditLimit", Number(e.target.value))}
                 >
@@ -177,7 +172,7 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                       {limit}학점
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
             </div>
           </Card>

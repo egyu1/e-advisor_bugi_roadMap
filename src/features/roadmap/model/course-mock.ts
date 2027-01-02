@@ -1,5 +1,9 @@
-import { majorCatalog } from "./major-catalog";
-import { terms } from "./mock-data";
+import { catalogMajorId, majorCatalog } from "./major-catalog";
+import { majors, terms } from "./mock-data";
+
+export const catalogMajor = majors.find(
+  (major) => major.id === catalogMajorId,
+)!;
 
 // 학습 내용과 발췌문은 추천 흐름을 위한 예시다.
 const examples: Record<

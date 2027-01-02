@@ -1,3 +1,4 @@
+import { catalogMajorId } from "../roadmap/model/major-catalog";
 import { jobsResponse, majors } from "../roadmap/model/mock-data";
 import { courseDetail } from "../roadmap/model/course-mock";
 type Plan = [string, string, string[], string[], string[], string];
@@ -229,7 +230,7 @@ const terms = {
 export const publicRoadmapDetails = plans.map(([jobId, title], i) => ({
   id: "9fbcf7f8-7023-4843-9f87-" + String(93_100_000_000 + i).padStart(12, "0"),
   title,
-  majorId: "ce",
+  majorId: catalogMajorId,
   jobId,
   terms,
 }));

@@ -23,6 +23,7 @@ import {
   termLabel,
   semesterCredits,
 } from "../model/prototype-data";
+import { catalogMajor } from "../model/course-mock";
 import { mockProgress } from "../model/graduation";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 
@@ -163,7 +164,7 @@ function CourseSearchForm() {
       actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}
     >
       <div className="advisor-grid advisor-grid-courses">
-        <Card title="컴퓨터공학부 전공 과목">
+        <Card title={catalogMajor.label + " 전공 과목"}>
           <Field label="과목 검색" htmlFor="course-query">
             <SearchInput
               id="course-query"

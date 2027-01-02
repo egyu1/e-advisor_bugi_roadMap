@@ -570,7 +570,8 @@
   border-color: var(--advisor-line);
   background: white;
 }
-.advisor-tab-soft.is-active {
+.advisor-tab-soft[aria-pressed="true"] {
+  font-weight: 700;
   background: var(--advisor-selected);
   border-color: transparent;
   color: var(--advisor-ink);
@@ -702,25 +703,15 @@
   color: #21644f;
 }
 .advisor-course-tools { display: flex; justify-content: center; gap: 8px; }
-.advisor-course-tools button {
-  min-width: 56px;
-  min-height: 34px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 13px;
-  color: #334bb5;
-  border: 1px solid #c6d2f4;
-  background: white;
-}
-.advisor-course-tools button:hover { background: #eaf0ff; }
-.advisor-course-tools .advisor-remove { color: #a5323d; border-color: #f2d6d9; }
+.advisor-course-tools .advisor-button-small { min-width: 56px; }
+.advisor-course-tools .advisor-remove { color: var(--color-danger); border-color: #f2d6d9; }
 .advisor-course-tools .advisor-remove:hover { background: #fff1f2; }
 @media (max-width: 640px) {
   .advisor-course-table :is(th, td) { padding: 8px 1px; font-size: 12px; }
   .advisor-course-table :is(th, td):first-child { padding-left: 7px; }
   .advisor-course-table th:not(:first-child) { width: 49px; }
   .advisor-course-table th:last-child { width: 82px; }
-  .advisor-course-tools button { min-width: 36px; font-size: 12px; }
+  .advisor-course-tools .advisor-button-small { min-width: 36px; padding-inline: 0; font-size: 12px; }
   .advisor-course-type { padding: 3px 5px; font-size: 12px; }
 }
 .advisor-result {

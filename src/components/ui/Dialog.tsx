@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { Button } from "./Button";
 
 export type DialogProps = {
@@ -12,17 +18,14 @@ export type DialogProps = {
   pending?: boolean;
 };
 
-export function Dialog({
+export function DialogFrame({
   open,
   onClose,
-  title,
-  description,
-  children,
-  footer,
   pending,
-}: DialogProps) {
+  ...props
+}: Pick<DialogProps, "open" | "onClose" | "pending"> &
+  Omit<ComponentProps<"dialog">, "open" | "onClose" | "onCancel">) {
   const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -34,13 +37,33 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby={id}
-      aria-describedby={description ? `${id}-description` : undefined}
+      {...props}
       aria-busy={pending || undefined}
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onClose();
       }}
+    />
+  );
+}
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  pending,
+}: DialogProps) {
+  const id = useId();
+  return (
+    <DialogFrame
+      open={open}
+      onClose={onClose}
+      pending={pending}
+      aria-labelledby={id}
+      aria-describedby={description ? `${id}-description` : undefined}
       className="m-auto w-[min(24rem,90vw)] rounded-2xl border border-line bg-white p-5 font-sans text-sm text-heading backdrop:bg-black/40"
     >
       <div className="flex flex-col gap-3">
@@ -61,6 +84,6 @@ export function Dialog({
           )}
         </div>
       </div>
-    </dialog>
+    </DialogFrame>
   );
 }

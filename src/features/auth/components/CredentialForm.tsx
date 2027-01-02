@@ -105,7 +105,6 @@ export function CredentialForm({
             className="entry-input"
             type={showPassword ? "text" : "password"}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={signup ? 8 : undefined}
@@ -114,14 +113,14 @@ export function CredentialForm({
             disabled={pending}
             aria-describedby={signup ? "signup-password-help" : undefined}
           />
-          <button
-            type="button"
+          <Button
+            variant="plain"
             onClick={() => setShowPassword(!showPassword)}
             aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 표시"}
             aria-pressed={showPassword}
           >
             {showPassword ? "숨기기" : "보기"}
-          </button>
+          </Button>
         </div>
         {signup && (
           <span className="sr-only" id="signup-password-help">
