@@ -11,6 +11,7 @@ import {
   ButtonLink,
   EmptyState,
   Notice,
+  Toast,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
@@ -198,12 +199,20 @@ function RoadmapPlannerView() {
       {error ? (
         <Notice error>{error}</Notice>
       ) : message ? (
-        <Notice>{message}</Notice>
+        <Toast key={message} onDismiss={() => setMessage("")}>
+          {message}
+        </Toast>
       ) : target && added?.length ? (
-        <Notice>
+        <Toast
+          onDismiss={() => {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("added");
+            window.history.replaceState(null, "", url);
+          }}
+        >
           {termLabel(target.id)}에 {added.join(", ")}
           {particle(added.join(", "))} 담았습니다.
-        </Notice>
+        </Toast>
       ) : null}
       <div className="advisor-grid advisor-grid-roadmap">
         <div className="advisor-stack advisor-stack-tight">
