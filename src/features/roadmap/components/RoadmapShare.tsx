@@ -15,6 +15,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
+  plansFor,
   courseById,
   termLabel,
   type ShareSettings,
@@ -26,7 +27,9 @@ export function RoadmapShare() {
 }
 function ShareForm({ initial }: { initial: ShareSettings }) {
   const state = usePrototype();
-  const activities = state.semesters.filter((s) => s.activity);
+  const activities = state.semesters.flatMap((s) =>
+    plansFor(s).map((plan) => ({ ...plan, term: s.id })),
+  );
   const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState("");
@@ -166,9 +169,10 @@ function ShareForm({ initial }: { initial: ShareSettings }) {
             <div className="advisor-list-item">
               <strong>비교과 계획</strong>
               {activities.length ? (
-                activities.map((semester) => (
-                  <p className="advisor-caption" key={semester.id}>
-                    {semester.activity} · {termLabel(semester.id)}
+                activities.map((plan) => (
+                  <p className="advisor-caption" key={plan.term + plan.title}>
+                    {plan.title} · {termLabel(plan.term)}
+                    {draft.memos && plan.memo && " · " + plan.memo}
                   </p>
                 ))
               ) : (

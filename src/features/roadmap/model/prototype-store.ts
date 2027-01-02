@@ -38,6 +38,14 @@ function isPreviewState(value: unknown): value is PreviewState {
         s.creditLimit >= 1 &&
         s.creditLimit <= 30 &&
         (s.activity === undefined || typeof s.activity === "string") &&
+        (s.activityPlans === undefined ||
+          (Array.isArray(s.activityPlans) &&
+            s.activityPlans.every(
+              (plan) =>
+                plan &&
+                typeof plan.title === "string" &&
+                typeof plan.memo === "string",
+            ))) &&
         typeof s.memo === "string" &&
         Array.isArray(s.courses) &&
         s.courses.every(

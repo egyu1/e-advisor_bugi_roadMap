@@ -18,6 +18,7 @@ import {
   savePrototype,
 } from "../model/prototype-store";
 import {
+  plansFor,
   courseById,
   semesterCredits,
   termLabel,
@@ -258,6 +259,14 @@ function RoadmapPlannerView() {
                     </EmptyState>
                   </div>
                 )}
+                {plansFor(semester).map((plan) => (
+                  <div key={plan.title} className="advisor-inset mt-3">
+                    <strong>비교과 · {plan.title}</strong>
+                    {plan.memo && (
+                      <p className="advisor-caption">{plan.memo}</p>
+                    )}
+                  </div>
+                ))}
                 <div className="advisor-row advisor-between mt-3">
                   <ButtonLink
                     className="advisor-button-small"

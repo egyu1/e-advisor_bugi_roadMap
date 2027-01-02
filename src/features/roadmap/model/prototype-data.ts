@@ -23,7 +23,13 @@ export interface PreviewSemester {
   courses: PlannedCourse[];
   memo: string;
   activity?: string;
+  activityPlans?: {title:string; memo:string}[];
 }
+// 이전 저장본과 선배 로드맵의 단일 활동도 함께 읽습니다.
+export function plansFor(semester: PreviewSemester) {
+  return semester.activityPlans ?? (semester.activity ? [{title:semester.activity,memo:""}] : []);
+}
+
 export interface PreviewSettings {
   job: string;
   major: string;
