@@ -38,6 +38,7 @@ export function PortfolioPreview() {
   const [url, setUrl] = useState(posting.url),
     [body, setBody] = useState(""),
     [manual, setManual] = useState(false);
+  const [linkUnavailable, setLinkUnavailable] = useState(false);
   const [analysis, setAnalysis] = useState<ReturnType<typeof analyze>>();
   const [job, setJob] = useState(student.job);
   const [manualSelection, rememberSelection] = useState<string[] | null>(null);
@@ -250,13 +251,19 @@ export function PortfolioPreview() {
                 <input
                   type="url"
                   value={url}
-                  onChange={(e) => setUrl(e.target.value)}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    setLinkUnavailable(false);
+                  }}
                 />
               </label>
             )}
             <small>
-              목업에서는 예시 공고 또는 직접 입력한 내용을 사용합니다. 외부
-              링크는 읽지 않습니다.
+              {manual && linkUnavailable
+                ? "이 링크는 목업에서 읽을 수 없어요. 공고 내용을 직접 붙여 넣어 주세요."
+                : manual
+                  ? "입력한 공고 내용을 바탕으로 예시 추천을 제공합니다."
+                  : "링크를 읽지 못하면 공고 내용을 직접 붙여 넣어 주세요."}
             </small>
             <div>
               <Button variant="secondary" onClick={() => setManual(!manual)}>
@@ -277,7 +284,15 @@ export function PortfolioPreview() {
               <Button
                 disabled={manual ? !body.trim() : !webUrl(url)}
                 onClick={() => {
-                  const result = analyze(manual ? "" : url, manual ? body : "");
+                  if (!manual && url.trim() !== posting.url) {
+                    setLinkUnavailable(true);
+                    setManual(true);
+                    return;
+                  }
+                  const result = analyze(
+                    manual ? "" : url.trim(),
+                    manual ? body : "",
+                  );
                   setAnalysis(result);
                   setJob(result.job);
                   select(
@@ -297,7 +312,7 @@ export function PortfolioPreview() {
           </section>
           <section className="pf-box pf-stack">
             <h2>내 포트폴리오 자료</h2>
-            <p>AI가 추천한 기록을 직접 추가하거나 뺄 수 있어요.</p>
+            <p>AI가 추천한 기록은 직접 추가하거나 뺄 수 있어요.</p>
             {kinds.map((k) => (
               <b className="pf-count" key={k}>
                 {labels[k]}　{group(k).length}건
@@ -342,7 +357,7 @@ export function PortfolioPreview() {
           <section className="pf-box pf-stack">
             <h2>AI가 이 공고에 맞는 기록 {suggested.length}건을 추천했어요</h2>
             <p>
-              목업 추천 결과입니다. 포트폴리오에 담을 기록과 첨부 자료를 골라
+              추천 이유를 확인하고 포트폴리오에 담을 기록과 첨부 자료를 골라
               주세요.
             </p>
             {group("project")
