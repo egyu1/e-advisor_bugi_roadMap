@@ -253,7 +253,7 @@ function Preview({ draft }: { draft: ShareSettings }) {
         <div>
           <h3 className="advisor-strong">{state.title}</h3>
           <p className="advisor-caption">
-            {state.settings.major} · {state.settings.job}
+            {state.settings.major} · {state.settings.job || state.settings.track}
           </p>
         </div>
       )}

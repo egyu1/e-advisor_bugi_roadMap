@@ -106,7 +106,6 @@ export const TRACK_OPTIONS = [
   {
     id: "data",
     name: "빅데이터트랙",
-    showSenior: true,
     interest: "사람들이 어떤 노래를 좋아할지 맞혀 보고 싶어요",
     description:
       "음악 감상 기록에서 취향이 비슷한 사람을 찾고\n다음에 좋아할 노래를 예측하는 방법을 배울 수 있어요.",

@@ -158,7 +158,7 @@ function CourseSearchForm() {
   return (
     <AdvisorShell
       title="과목 검색과 추천"
-      description={`${state.settings.job} · ${termLabel(selectedTerm)}에 담을 과목`}
+      description={`${state.settings.job || state.settings.track} · ${termLabel(selectedTerm)}에 담을 과목`}
       season="summer"
       pose={1}
       actions={<ButtonLink href={ROUTES.ROADMAP}>로드맵으로</ButtonLink>}

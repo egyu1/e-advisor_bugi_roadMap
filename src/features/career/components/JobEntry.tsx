@@ -1,5 +1,8 @@
 "use client";
-import { useRouter } from "next/navigation";
+import {
+  FinishOnboarding,
+  useEntryHref,
+} from "@/features/auth/components/Onboarding";
 import { useRef, useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import {
@@ -11,7 +14,6 @@ import {
   Select,
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { updatePrototype } from "@/features/roadmap/model/prototype-store";
 import {
   jobsResponse,
   TRACK_OPTIONS,
@@ -48,7 +50,7 @@ const filters = [
 ] as const;
 
 export function JobEntry() {
-  const router = useRouter();
+  const href = useEntryHref();
   const heading = useRef<HTMLSpanElement>(null);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -73,13 +75,6 @@ export function JobEntry() {
       : quickJobs.includes(job.id),
   );
 
-  function plan(job: Job) {
-    updatePrototype((current) => ({
-      ...current,
-      settings: { ...current.settings, job: job.name },
-    }));
-    router.push(ROUTES.CAREER_SETUP);
-  }
   function changePanel(next: Result | null) {
     setResult(next);
     heading.current?.focus({ preventScroll: true });
@@ -213,7 +208,7 @@ export function JobEntry() {
           <ButtonLink href={ROUTES.SENIOR_ROADMAPS}>
             선배의 계획 먼저 보기
           </ButtonLink>
-          <ButtonLink href={ROUTES.PROFILE}>학년 다시 선택</ButtonLink>
+          <ButtonLink href={href(ROUTES.PROFILE)}>학년 다시 선택</ButtonLink>
         </div>
       </div>
       {detail && (
@@ -227,9 +222,9 @@ export function JobEntry() {
               <Button variant="secondary" onClick={() => setDetail(null)}>
                 닫기
               </Button>
-              <Button onClick={() => plan(detail.job)}>
-                이 직무로 계획 세우기
-              </Button>
+              <FinishOnboarding choice={{ grade: 2, name: detail.job.name }}>
+                이 직무로 내 로드맵 열기
+              </FinishOnboarding>
             </>
           }
         >

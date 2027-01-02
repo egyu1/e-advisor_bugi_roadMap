@@ -48,7 +48,7 @@ export function AppHeader({
             ))}
           </nav>
         </div>
-        <Link href={ROUTES.PROFILE} className="advisor-student-summary">
+        <Link href={`${ROUTES.PROFILE}?view=info`} className="advisor-student-summary">
           {summary}
         </Link>
       </header>
@@ -88,7 +88,7 @@ export function AppHeader({
         </div>
 
         <Link
-          href={ROUTES.PROFILE}
+          href={`${ROUTES.PROFILE}?view=info`}
           className="text-sm text-neutral-500 hover:text-neutral-900"
         >
           {summary}

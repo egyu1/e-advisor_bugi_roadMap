@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  FinishOnboarding,
+  useEntryHref,
+} from "@/features/auth/components/Onboarding";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
@@ -13,6 +17,7 @@ import {
 } from "@/features/roadmap/model/mock-data";
 
 export function TrackEntry() {
+  const href = useEntryHref();
   const interest = useSearchParams().get("interest");
   const [custom, setCustom] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -22,7 +27,6 @@ export function TrackEntry() {
     ? recommendTrack({ interest: topic }).recommendations[0]
     : null;
   if (track) {
-    const showSenior = !custom && preset?.showSenior;
     return (
       <EntryShell
         section="트랙 추천"
@@ -37,18 +41,17 @@ export function TrackEntry() {
           </>
         }
       >
-        <ButtonLink
-          variant="primary"
-          href={showSenior ? ROUTES.SENIOR_ROADMAPS : ROUTES.CAREER_JOBS}
-        >
-          {showSenior ? "선배 로드맵 보기" : "관련 직무 보기"}
-        </ButtonLink>
+        <FinishOnboarding choice={{ grade: 1, name: track.name }}>
+          이 트랙으로 내 로드맵 열기
+        </FinishOnboarding>
         {custom ? (
           <Button variant="secondary" onClick={() => setCustom(null)}>
             관심 분야 바꾸기
           </Button>
         ) : (
-          <ButtonLink href={ROUTES.CAREER_TRACKS}>관심 분야 바꾸기</ButtonLink>
+          <ButtonLink href={href(ROUTES.CAREER_TRACKS)}>
+            관심 분야 바꾸기
+          </ButtonLink>
         )}
       </EntryShell>
     );
@@ -64,7 +67,7 @@ export function TrackEntry() {
         <ButtonLink
           key={option.id}
           className="entry-track-choice"
-          href={`${ROUTES.CAREER_TRACKS}?interest=${option.id}`}
+          href={href(`${ROUTES.CAREER_TRACKS}?interest=${option.id}`)}
         >
           {option.interest}
         </ButtonLink>
@@ -106,7 +109,7 @@ export function TrackEntry() {
         )}
         <Button type="submit">입력한 관심사로 트랙 추천받기</Button>
       </form>
-      <ButtonLink href={ROUTES.PROFILE}>학년 다시 선택</ButtonLink>
+      <ButtonLink href={href(ROUTES.PROFILE)}>학년 다시 선택</ButtonLink>
     </EntryShell>
   );
 }

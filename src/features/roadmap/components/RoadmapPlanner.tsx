@@ -182,7 +182,7 @@ function RoadmapPlannerView() {
   return (
     <AdvisorShell
       title="내 진로로드맵"
-      description={`${state.settings.job} · ${termLabel(state.settings.startTerm)}부터`}
+      description={`${state.settings.job || state.settings.track} · ${termLabel(state.settings.startTerm)}부터`}
       season={
         !activeTerm ? "autumn" : activeTerm.endsWith("-2") ? "summer" : "spring"
       }
