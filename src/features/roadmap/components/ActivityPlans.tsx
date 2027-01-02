@@ -31,8 +31,12 @@ export function ActivityPlans() {
   const [failed, setFailed] = useState(false);
   const semester =
     semesters.find((s) => s.id === term) ?? semesters[1] ?? semesters[0];
-  const existing =
-    semester && plansFor(semester).find((a) => a.title === choice.title);
+  function matchesChoice(plan: { activityId?: string; title: string }) {
+    return plan.activityId
+      ? plan.activityId === choice.id
+      : plan.title === choice.title;
+  }
+  const existing = semester && plansFor(semester).find(matchesChoice);
   function reset() {
     setSaved(false);
     setFailed(false);
@@ -48,11 +52,15 @@ export function ActivityPlans() {
       semesters: state.semesters.map((s) => {
         if (s.id !== semester.id) return s;
         const plans = plansFor(s);
-        const entry = { title: choice.title, memo: memo.trim() };
+        const entry = {
+          activityId: choice.id,
+          title: choice.title,
+          memo: memo.trim(),
+        };
         return {
           ...s,
-          activityPlans: plans.some((a) => a.title === entry.title)
-            ? plans.map((a) => (a.title === entry.title ? entry : a))
+          activityPlans: plans.some(matchesChoice)
+            ? plans.map((a) => (matchesChoice(a) ? entry : a))
             : [...plans, entry],
         };
       }),
@@ -165,7 +173,7 @@ export function ActivityPlans() {
                 key={choice.id + semester?.id}
                 name="memo"
                 id="activity-memo"
-                maxLength={500}
+                maxLength={1000}
                 defaultValue={
                   existing?.memo ?? activityExamples[choice.kind].memo
                 }
