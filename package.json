@@ -10,16 +10,19 @@
     "test:auth": "node --test tests/auth-routes.test.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/nanum-gothic": "^0.4.0",
     "@fontsource-variable/noto-sans-kr": "^6.0.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "next": "16.5.3",
+    "pdfkit": "^0.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",

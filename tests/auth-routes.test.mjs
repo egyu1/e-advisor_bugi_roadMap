@@ -313,6 +313,17 @@ test("course routes report a missing server database configuration after authent
     },
     "@/lib/terms": {},
     "@/lib/gemini": {},
+    "@/lib/tracks": {
+      courseTrack: () => null,
+      courseTrackId: () => null,
+      findTrack: () => undefined,
+    },
+    "@/lib/api/rate-limit": { limitAiCall: () => null },
+    "@/lib/categories": {
+      categoryFields: () => ({ creditCategory: null, creditCategoryName: null, creditTrack: null }),
+      isCreditCategory: () => true,
+      resolveCategory: () => null,
+    },
   };
   const courses = load("src/app/api/courses/route.ts", mocks);
   await errorResponse(
