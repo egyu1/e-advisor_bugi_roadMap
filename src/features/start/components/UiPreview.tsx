@@ -1,4 +1,4 @@
-import { preview } from "../preview-mock";
+import { preview } from "@/mocks/preview.mock";
 import { useState } from "react";
 import {
   Accordion,

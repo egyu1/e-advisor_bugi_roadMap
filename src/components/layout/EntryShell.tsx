@@ -3,7 +3,7 @@ import {
   nextTerm,
   termLabel,
 } from "@/features/roadmap/model/prototype-data";
-import { majorLabel } from "@/features/roadmap/model/mock-data";
+import { majorLabel } from "@/mocks/academic.mock";
 import type { ReactNode } from "react";
 import { StartHeader } from "./StartHeader";
 import { Bugi } from "./AdvisorShell";

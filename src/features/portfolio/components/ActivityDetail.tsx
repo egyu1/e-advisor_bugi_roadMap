@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui";
 import { entryName, linked, nameOf, termOf, webUrl } from "../model/activities";
-import { labels, type Activity, type Photo } from "../model/portfolio-mock";
+import {
+  labels,
+  type Activity,
+  type Photo,
+} from "@/features/portfolio/model/activity";
 
 export function Picture({
   photo,

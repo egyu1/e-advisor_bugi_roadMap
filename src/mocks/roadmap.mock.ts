@@ -1,8 +1,8 @@
-import { courseDetail } from "./course-mock";
-import { extracurricularsResponse, jobsResponse, terms } from "./mock-data";
+import { courseDetail } from "@/mocks/course.mock";
+import { extracurricularsResponse } from "@/mocks/activity.mock";
+import { jobsResponse } from "@/mocks/job.mock";
+import { terms } from "@/mocks/academic.mock";
 
-export const maxTerms = 40;
-export const maxCreditLimit = 40;
 const jobId = "backend-developer";
 const job = jobsResponse.items.find((j) => j.id === jobId)!;
 const id = "15adab23-e5be-4e19-8ed1-bb6fcfce4af7";

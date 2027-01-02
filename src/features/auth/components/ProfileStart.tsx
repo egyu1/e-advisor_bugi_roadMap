@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { Button, ButtonLink, Notice } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
-import { majorLabel } from "@/features/roadmap/model/mock-data";
+import { majorLabel } from "@/mocks/academic.mock";
 import {
   selectPrototype,
   usePrototype,

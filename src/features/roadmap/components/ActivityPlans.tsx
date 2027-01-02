@@ -16,7 +16,7 @@ import {
   activityExamples,
   activityTypes,
   extracurricularsResponse,
-} from "../model/mock-data";
+} from "@/mocks/activity.mock";
 import { plansFor, studentSummary, termLabel } from "../model/prototype-data";
 import { savePrototype, usePrototype } from "../model/prototype-store";
 

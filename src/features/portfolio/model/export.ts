@@ -1,4 +1,5 @@
-import { type Activity, posting, student } from "./portfolio-mock";
+import { type Activity } from "@/features/portfolio/model/activity";
+import { posting, student } from "@/mocks/portfolio.mock";
 
 export function recommend(items: Activity[], job: string, content = "") {
   const words = [job, ...content.split(/[^가-힣a-zA-Z0-9]+/)].filter(

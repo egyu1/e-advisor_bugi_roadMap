@@ -1,4 +1,5 @@
-import { student, type Activity } from "../model/portfolio-mock";
+import { student } from "@/mocks/portfolio.mock";
+import { type Activity } from "@/features/portfolio/model/activity";
 import { numberLabel } from "../model/export";
 import { month, nameOf, linked, webUrl } from "../model/activities";
 import { Picture } from "./ActivityDetail";

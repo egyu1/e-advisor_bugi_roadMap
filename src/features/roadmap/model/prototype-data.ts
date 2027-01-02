@@ -1,12 +1,14 @@
-import { terms, jobsResponse, majors, meResponse } from "./mock-data";
+import { terms, majors } from "@/mocks/academic.mock";
+import { jobsResponse } from "@/mocks/job.mock";
+import { meResponse } from "@/mocks/student.mock";
 import {
   categoryFor,
   courseDetail,
   coursesResponse,
   courseRecommendationsResponse,
   lessonTitles,
-} from "./course-mock";
-import { roadmapResponse, visibilityResponse } from "./roadmap-mock";
+} from "@/mocks/course.mock";
+import { roadmapResponse, visibilityResponse } from "@/mocks/roadmap.mock";
 
 export type CourseStatus = "planned" | "in-progress" | "completed";
 export type Category = "전필" | "전선" | "교양";

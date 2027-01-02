@@ -1,13 +1,6 @@
-import type { Activity } from "./portfolio-mock";
+import type { Activity, PortfolioItem } from "./activity";
 import type { PortfolioPreviewMode } from "@/types/domain";
 
-// dev의 src/lib/api/portfolios.ts와 동일한 전송 형식.
-export type PortfolioItem = {
-  title: string;
-  description?: string;
-  link?: string;
-  selected?: boolean;
-};
 export type Portfolio = {
   id: string;
   title: string;

@@ -9,15 +9,13 @@ import { ROUTES } from "@/constants/routes";
 import { PortfolioShell } from "./PortfolioShell";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityDetail } from "./ActivityDetail";
+import { samplePortfolio, student, terms } from "@/mocks/portfolio.mock";
 import {
-  samplePortfolio,
-  student,
-  terms,
   kinds,
   labels,
   type Kind,
   type Activity,
-} from "../model/portfolio-mock";
+} from "@/features/portfolio/model/activity";
 import {
   entryName,
   linked,

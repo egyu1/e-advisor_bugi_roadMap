@@ -1,4 +1,5 @@
-import { terms, type Activity } from "./portfolio-mock";
+import { terms } from "@/mocks/portfolio.mock";
+import { type Activity } from "@/features/portfolio/model/activity";
 export const nameOf = (a: Activity) =>
   [a.title, a.prize].filter(Boolean).join(" ");
 export const termOf = (a: Activity) =>

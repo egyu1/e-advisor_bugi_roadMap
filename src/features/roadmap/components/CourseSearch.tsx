@@ -23,7 +23,7 @@ import {
   termLabel,
   semesterCredits,
 } from "../model/prototype-data";
-import { catalogMajor } from "../model/course-mock";
+import { catalogMajor } from "@/mocks/course.mock";
 import { mockProgress } from "../model/graduation";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 
