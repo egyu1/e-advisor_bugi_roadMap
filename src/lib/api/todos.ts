@@ -8,6 +8,7 @@
 //
 // 응답 항목 형식은 GET /api/roadmaps/{id} 의 todos 와 같고, course.offering 만 추가된다.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { categoryFields, type Student } from "@/lib/categories";
 import { offeringStatus, type Offering } from "@/lib/terms";
 
 export const TODO_STATUSES = ["planned", "in_progress", "done"] as const;
@@ -16,21 +17,27 @@ export const TODO_TYPES = ["course", "extracurricular", "custom"] as const;
 export type TodoType = (typeof TODO_TYPES)[number];
 
 export const todoFields = `id, roadmapId:roadmap_id, term, type, courseId:course_id, activityId:activity_id, section,
-  title, memo, position, status, course:courses(name, credits, offerings), activity:extracurriculars(title)`;
+  title, memo, position, status, course:courses(name, credits, offerings, track_rules), activity:extracurriculars(title)`;
 
 type TodoRow = {
   term: string;
-  course: { name: string; credits: number | string; offerings: Offering[] } | null;
+  course: { name: string; credits: number | string; offerings: Offering[]; track_rules?: unknown } | null;
   [key: string]: unknown;
 };
 
-export function toTodo(row: unknown) {
+// student 를 넘기면 학번·트랙별 이수구분까지 반영한다(없으면 강의계획서 기본 이수구분).
+export function toTodo(row: unknown, student?: Student) {
   const t = row as TodoRow;
   const { course, ...rest } = t;
   return {
     ...rest,
     course: course
-      ? { name: course.name, credits: Number(course.credits), offering: offeringStatus(course.offerings, t.term) }
+      ? {
+          name: course.name,
+          credits: Number(course.credits),
+          offering: offeringStatus(course.offerings, t.term),
+          ...categoryFields(course.track_rules, student),
+        }
       : null,
   };
 }

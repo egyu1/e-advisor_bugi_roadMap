@@ -3,6 +3,7 @@ import {
   invalid, missingRoadmap, nonEmpty, readBody, roadmapError, roadmapFields, validLimit,
 } from "@/lib/api/roadmaps";
 import { requireUser } from "@/lib/auth";
+import { categoryFields, type Student } from "@/lib/categories";
 
 type Context = RouteContext<"/api/roadmaps/[id]">;
 type TermSettings = { creditLimit: number; memo?: string | null };
@@ -21,27 +22,44 @@ export async function GET(_request: Request, context: Context) {
   const auth = await requireRoadmapContext(context);
   if (auth instanceof Response) return auth;
 
-  const { data, error } = await auth.supabase
-    .from("roadmaps")
-    .select(detailFields)
-    .eq("id", auth.id)
-    .eq("user_id", auth.userId)
-    .order("position", { referencedTable: "todos" })
-    .order("id", { referencedTable: "todos" })
-    .maybeSingle();
+  const [{ data, error }, { data: profile }] = await Promise.all([
+    auth.supabase
+      .from("roadmaps")
+      .select(detailFields)
+      .eq("id", auth.id)
+      .eq("user_id", auth.userId)
+      .order("position", { referencedTable: "todos" })
+      .order("id", { referencedTable: "todos" })
+      .maybeSingle(),
+    // 과목 이수구분을 학번·트랙에 맞춰 보여 주기 위해(실패해도 기본 이수구분으로 표시)
+    auth.supabase.from("profiles").select("admission_year, track_ids").eq("user_id", auth.userId).maybeSingle(),
+  ]);
   if (error) return roadmapError(error);
   if (!data) return missingRoadmap();
 
-  return Response.json(toDetail(data));
+  const student: Student = {
+    admissionYear: profile?.admission_year as number | null | undefined,
+    trackIds: profile?.track_ids as string[] | null | undefined,
+  };
+  return Response.json(toDetail(data, student));
 }
 
 const detailFields = `${roadmapFields}, todos(
   id, term, type, courseId:course_id, activityId:activity_id, section,
-  title, memo, position, status, course:courses(name, credits), activity:extracurriculars(title)
+  title, memo, position, status, course:courses(name, credits, track_rules), activity:extracurriculars(title)
 )`;
 
-function toDetail<T extends { terms: unknown; todos: { term: string }[] }>(data: T) {
-  const { terms, todos, ...summary } = data;
+type DetailCourse = { name: string; credits: number | string; track_rules?: unknown };
+
+// student 가 없으면(PATCH 응답) 강의계획서 기본 이수구분으로 표시한다.
+function toDetail<T extends { terms: unknown; todos: { term: string; course: unknown }[] }>(data: T, student?: Student) {
+  const { terms, todos: rawTodos, ...summary } = data;
+  // course: { name, credits, category, categoryName } (이수구분을 모르면 category 가 null)
+  const todos = rawTodos.map((todo) => {
+    if (!todo.course) return todo;
+    const { track_rules: rules, ...course } = todo.course as DetailCourse;
+    return { ...todo, course: { ...course, ...categoryFields(rules, student) } };
+  });
   const settings = terms as Record<string, TermSettings>;
   const semesters = Object.keys(settings).sort().map((term) => ({
     term,

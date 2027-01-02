@@ -2,17 +2,15 @@
 //   status: planned | in_progress | done
 //   교과목을 done 으로 바꾸면 이수 기록(course_history)에 학점을 인정한다(DB 함수 complete_course).
 //     인정 이수구분(creditCategory: major_required | major_elective | general | other)은
-//     요청 값 > 과목 track_rules(내 입학년도·트랙 일치) 순으로 정하고, 둘 다 없으면 422.
+//     요청 값 > 과목 track_rules(lib/categories.ts: 학번·트랙 규칙 > 강의계획서 기본 이수구분) 순으로 정하고,
+//     둘 다 없으면 422.
 //   done 이던 교과목을 다른 상태로 되돌리면 그 학기에 인정한 이수 기록을 지운다.
 //   비교과·직접 입력 항목은 상태만 바뀐다.
 import { jsonError, UUID_PATTERN } from "@/lib/api/http";
 import { invalid, readBody } from "@/lib/api/roadmaps";
 import { todoFields, TODO_STATUSES, toTodo, type TodoStatus } from "@/lib/api/todos";
 import { requireUser } from "@/lib/auth";
-
-const CATEGORIES = ["major_required", "major_elective", "general", "other"] as const;
-type Category = (typeof CATEGORIES)[number];
-type TrackRule = { admissionYear?: number; trackId?: string | null; category?: string };
+import { isCreditCategory, resolveCategory, type CreditCategory } from "@/lib/categories";
 
 export async function PATCH(request: Request, context: RouteContext<"/api/todos/[id]/status">) {
   const auth = await requireUser();
@@ -25,7 +23,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
   const status = body.status as TodoStatus;
   if (!TODO_STATUSES.includes(status)) return invalid("status 는 planned, in_progress, done 중 하나여야 합니다.");
   const reqCategory = body.creditCategory;
-  if (reqCategory !== undefined && !CATEGORIES.includes(reqCategory as Category)) {
+  if (reqCategory !== undefined && !isCreditCategory(reqCategory)) {
     return invalid("creditCategory 는 major_required, major_elective, general, other 중 하나여야 합니다.");
   }
   const reqTrack = body.creditTrack ?? null;
@@ -41,7 +39,7 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
   if (!todo) return jsonError(404, "not_found", "항목을 찾을 수 없습니다.");
 
   if (todo.type === "course" && status === "done") {
-    let category = reqCategory as Category | undefined;
+    let category = reqCategory as CreditCategory | undefined;
     let track = reqTrack as string | null;
     if (!category) {
       const { data: profile } = await db
@@ -49,15 +47,14 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
         .select("admission_year, track_ids")
         .eq("user_id", auth.userId)
         .maybeSingle();
-      const rules = ((todo.courses as unknown as { track_rules: TrackRule[] } | null)?.track_rules ?? []).filter(
-        (r) => r.admissionYear === profile?.admission_year && CATEGORIES.includes(r.category as Category),
-      );
-      const rule =
-        rules.find((r) => r.trackId && (profile?.track_ids as string[] | undefined)?.includes(r.trackId)) ??
-        rules.find((r) => !r.trackId);
+      const rule = resolveCategory((todo.courses as unknown as { track_rules: unknown } | null)?.track_rules, {
+        admissionYear: profile?.admission_year as number | null | undefined,
+        trackIds: profile?.track_ids as string[] | null | undefined,
+      });
       if (rule) {
-        category = rule.category as Category;
-        track = rule.trackId ?? null;
+        category = rule.category;
+        // 요청에 트랙을 적었으면 그 값을 우선한다
+        track = reqTrack ?? rule.trackId;
       }
     }
     if (!category) return invalid("이 과목의 이수구분을 알 수 없습니다. creditCategory 를 함께 보내 주세요.");

@@ -38,3 +38,50 @@ export async function courseIdsOfferedIn(
 export function compareTerms(a: string, b: string): number {
   return a.localeCompare(b);
 }
+
+// 담거나 옮기려는 과목 중 term 에 개설되지 않는(자료에도 같은 학기 예상에도 없는) 과목.
+// 422(not_offered) 응답의 details 로 그대로 쓴다.
+export type NotOffered = { courseId: string; name: string; offeredSemesters: ("1" | "2")[] };
+
+export function notOfferedIn(
+  courses: { id: string; name: string; offerings: unknown }[],
+  term: string,
+): NotOffered[] {
+  return courses
+    .filter((c) => offeringStatus(c.offerings as Offering[], term) === "none")
+    .map((c) => ({
+      courseId: c.id,
+      name: c.name,
+      offeredSemesters: [...new Set(((c.offerings as Offering[] | null) ?? []).map((o) => semesterOf(o.term)))].sort(),
+    }));
+}
+
+export function notOfferedMessage(list: NotOffered[], term: string): string {
+  const [year, semester] = term.split("-");
+  const names = list.map((c) => c.name).join(", ");
+  return `${year}년 ${semester}학기에 개설되지 않는 과목입니다: ${names}`;
+}
+
+// 지금 학년도(KST 기준). 1~2월은 전년도 2학기로 본다.
+export function currentAcademicYear(now = new Date()): number {
+  const [year, month] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" })
+    .format(now)
+    .split("-")
+    .map(Number);
+  return month >= 3 ? year : year - 1;
+}
+
+// 학생이 term 학기에 몇 학년인지(1~4로 제한). 현재 학년이 있으면 그 기준, 없으면 입학 연도 기준.
+// 휴학·편입은 반영하지 못한다.
+export function gradeAtTerm(
+  term: string,
+  profile: { currentGrade: number | null; admissionYear: number | null },
+  now = new Date(),
+): number | null {
+  const termYear = Number(term.slice(0, 4));
+  let grade: number;
+  if (profile.currentGrade) grade = profile.currentGrade + (termYear - currentAcademicYear(now));
+  else if (profile.admissionYear) grade = termYear - profile.admissionYear + 1;
+  else return null;
+  return Math.min(4, Math.max(1, grade));
+}
