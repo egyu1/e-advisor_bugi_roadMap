@@ -100,10 +100,6 @@ export function AdvisorShell({
           </header>
           <div className="advisor-page-content">{children}</div>
         </main>
-        <footer className="advisor-preview-note">
-          프로토타입 미리보기 · 예시 데이터 · 변경 사항은 이 브라우저에
-          저장됩니다.
-        </footer>
       </div>
     </div>
   );

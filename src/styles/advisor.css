@@ -226,12 +226,6 @@
   flex-direction: column;
   gap: 20px;
 }
-.advisor-preview-note {
-  padding: 12px 24px;
-  font-size: 11px;
-  text-align: center;
-  color: #5a7393;
-}
 .advisor-card {
   min-width: 0;
   padding: 17px 16px;
