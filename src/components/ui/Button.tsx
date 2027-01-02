@@ -11,14 +11,21 @@ export function Button({
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "quiet" | "danger";
+  variant?: "primary" | "secondary" | "quiet" | "danger" | "tab" | "plain";
   loading?: boolean;
   loadingLabel?: ReactNode;
 }) {
   return (
     <button
       type={type}
-      className={cn("advisor-button", `advisor-button-${variant}`, className)}
+      className={cn(
+        variant === "tab"
+          ? "advisor-tab advisor-tab-soft"
+          : variant === "plain"
+            ? undefined
+            : `advisor-button advisor-button-${variant}`,
+        className,
+      )}
       {...props}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
