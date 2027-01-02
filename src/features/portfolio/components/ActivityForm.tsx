@@ -10,7 +10,12 @@ import {
   Checkbox,
 } from "@/components/ui";
 import { Picture } from "./ActivityDetail";
-import { kinds, labels, terms, type Activity } from "../model/portfolio-mock";
+import {
+  kinds,
+  labels,
+  type Activity,
+} from "@/features/portfolio/model/activity";
+import { terms } from "@/mocks/portfolio.mock";
 import { readFile, linked, nameOf, termOf, webUrl } from "../model/activities";
 
 export function ActivityForm({

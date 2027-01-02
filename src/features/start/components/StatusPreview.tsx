@@ -1,6 +1,6 @@
 "use client";
 
-import { preview } from "../preview-mock";
+import { preview } from "@/mocks/preview.mock";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import { ROUTES } from "@/constants/routes";
-import { student } from "../model/portfolio-mock";
+import { student } from "@/mocks/portfolio.mock";
 
 export function PortfolioShell({
   title,

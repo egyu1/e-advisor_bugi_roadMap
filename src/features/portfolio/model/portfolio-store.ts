@@ -4,8 +4,8 @@ import {
   initialSnapshot,
   samplePortfolio,
   terms,
-  type Activity,
-} from "./portfolio-mock";
+} from "@/mocks/portfolio.mock";
+import { type Activity } from "@/features/portfolio/model/activity";
 import {
   joinActivities,
   splitPortfolio,

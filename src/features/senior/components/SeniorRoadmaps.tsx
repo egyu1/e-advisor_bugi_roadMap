@@ -1,7 +1,7 @@
 "use client";
 import { offeringStatus } from "@/lib/terms";
 
-import { SENIOR_ROADMAPS } from "../roadmaps-mock";
+import { SENIOR_ROADMAPS } from "@/mocks/senior.mock";
 import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";

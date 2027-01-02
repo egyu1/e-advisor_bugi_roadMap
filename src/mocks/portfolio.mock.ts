@@ -1,37 +1,8 @@
 import { majors, jobsResponse } from "@/features/roadmap/model/mock-data";
 import {
   splitPortfolio,
-  type PortfolioItem,
   type Portfolio,
-} from "./portfolio-api";
-export const labels = {
-  project: "프로젝트",
-  award: "수상 내역",
-  certificate: "자격증",
-};
-export type Kind = keyof typeof labels;
-export const kinds = Object.keys(labels) as Kind[];
-export type Photo = { caption: string; src?: string };
-export type Activity = PortfolioItem & {
-  id: string;
-  kind: Kind;
-  term: string;
-  date: string;
-  end?: string;
-  role?: string;
-  team?: string;
-  photos?: Photo[];
-  file?: { name: string; src?: string };
-  problem?: string;
-  result?: string;
-  organizer?: string;
-  prize?: string;
-  projectId?: string;
-  entry?: string;
-  expires?: string;
-  number?: string;
-  reason?: string;
-};
+} from "@/features/portfolio/model/portfolio-api";
 // 포트폴리오 시안은 로드맵과 다른 학번의 /api/me 예시를 사용한다.
 export const portfolioMeResponse = {
   id: "4cad6c49-3448-41f3-b938-444c2a1ea1d2",

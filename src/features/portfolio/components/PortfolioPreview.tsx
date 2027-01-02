@@ -15,15 +15,13 @@ import {
 } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { jobsResponse } from "@/features/roadmap/model/mock-data";
+import { student, samplePortfolio, posting } from "@/mocks/portfolio.mock";
 import {
-  student,
-  samplePortfolio,
-  posting,
   labels,
   kinds,
   type Activity,
   type Kind,
-} from "../model/portfolio-mock";
+} from "@/features/portfolio/model/activity";
 import { entryName, month, nameOf, webUrl } from "../model/activities";
 import { analyze, numberLabel, recommend } from "../model/export";
 import { PortfolioShell } from "./PortfolioShell";
