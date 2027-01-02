@@ -8,7 +8,6 @@ import {
   INITIAL_STATE,
   studentSummary,
   termLabel,
-  nextTerm,
   type PreviewSettings,
 } from "@/features/roadmap/model/prototype-data";
 import {
@@ -21,7 +20,6 @@ import {
   creditLimits,
   jobsResponse,
   majors,
-  terms,
 } from "@/features/roadmap/model/mock-data";
 import { ROUTES } from "@/constants/routes";
 
@@ -37,14 +35,26 @@ export function CareerSetup() {
 
 function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
   const router = useRouter();
-  const [settings, setSettings] = useState(initial);
+  const [draft, setDraft] = useState(initial);
+  const terms = draft.admissionYear
+    ? Array.from({ length: 4 }, (_, offset) => {
+        const year = Number(draft.admissionYear) + offset;
+        return [`${year}-1`, `${year}-2`];
+      }).flat()
+    : [];
+  const settings = {
+    ...draft,
+    startTerm: terms.includes(draft.startTerm)
+      ? draft.startTerm
+      : (terms[0] ?? ""),
+  };
   const [method, setMethod] = useState("new");
   const [error, setError] = useState("");
   const job = jobsResponse.items.find((item) => item.name === settings.job);
   const set = <K extends keyof PreviewSettings>(
     key: K,
     value: PreviewSettings[K],
-  ) => setSettings((current) => ({ ...current, [key]: value }));
+  ) => setDraft((current) => ({ ...current, [key]: value }));
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!job) {
@@ -58,16 +68,13 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
     }
     // Starting a new plan creates empty semesters; the initial sample is never
     // presented as a plan the user created themselves.
+    const startIndex = terms.indexOf(settings.startTerm);
     const saved = savePrototype((current) => ({
       ...current,
       settings,
       title: `나의 ${settings.job} 로드맵`,
       share: { ...INITIAL_STATE.share },
-      semesters: [
-        settings.startTerm,
-        nextTerm(settings.startTerm),
-        nextTerm(nextTerm(settings.startTerm)),
-      ].map((id) => ({
+      semesters: terms.slice(startIndex, startIndex + 3).map((id) => ({
         id,
         creditLimit: settings.creditLimit,
         memo: "",
@@ -141,9 +148,6 @@ function CareerSetupForm({ initial }: { initial: PreviewSettings }) {
                   {terms.map((term) => (
                     <option key={term} value={term}>
                       {termLabel(term)}
-                      {Number(term.slice(0, 4)) >=
-                        Number(settings.admissionYear) &&
-                        ` · ${Number(term.slice(0, 4)) - Number(settings.admissionYear) + 1}학년`}
                     </option>
                   ))}
                 </Select>
