@@ -46,7 +46,7 @@ function CourseSearchForm() {
   const [mode, setMode] = useState("recommended");
   const [offered, setOffered] = useState(params.get("offered") !== "0");
   const [needed, setNeeded] = useState(params.get("needed") !== "0");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selection, setSelected] = useState<string[] | null>(null);
   const [focused, setFocused] = useState("");
   const [excerptOpen, setExcerptOpen] = useState(false);
   const [error, setError] = useState("");
@@ -74,19 +74,24 @@ function CourseSearchForm() {
     return priority || Number(!!b.recommended) - Number(!!a.recommended);
   });
   const course = results.find((item) => item.id === focused) ?? results[0];
+  const planned = new Set(
+    state.semesters.flatMap((s) => s.courses.map((c) => c.courseId)),
+  );
+  const first = results[0];
+  const selected =
+    selection ??
+    (first && !query && mode === "recommended" && !planned.has(first.id)
+      ? [first.id]
+      : []);
   const selectedCourses = selected.map(courseById);
   const currentCredits = semester ? semesterCredits(semester) : 0;
   const afterCredits =
     currentCredits + selectedCourses.reduce((sum, c) => sum + c.credits, 0);
-  const planned = new Set(
-    state.semesters.flatMap((s) => s.courses.map((c) => c.courseId)),
-  );
-
   function toggle(id: string, checked: boolean) {
-    setSelected((current) =>
+    setSelected(
       checked
-        ? [...new Set([...current, id])]
-        : current.filter((item) => item !== id),
+        ? [...new Set([...selected, id])]
+        : selected.filter((item) => item !== id),
     );
     setFocused(id);
     setExcerptOpen(false);
@@ -144,7 +149,9 @@ function CourseSearchForm() {
     }
     setSelected([]);
     setError("");
-    router.push(`${ROUTES.ROADMAP}?term=${selectedTerm}&added=1`);
+    const params = new URLSearchParams({ term: selectedTerm });
+    selected.forEach((id) => params.append("added", id));
+    router.push(`${ROUTES.ROADMAP}?${params}`);
   }
 
   return (
@@ -162,13 +169,19 @@ function CourseSearchForm() {
               id="course-query"
               placeholder="과목명 또는 학습 주제로 검색"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!selection) setSelected([]);
+              }}
             />
           </Field>
           <SegmentedControl
             label="과목 목록 종류"
             value={mode}
-            onChange={setMode}
+            onChange={(value) => {
+              setMode(value);
+              if (!selection) setSelected([]);
+            }}
             options={[
               { value: "recommended", label: "추천 과목" },
               { value: "all", label: "전체 개설 과목" },

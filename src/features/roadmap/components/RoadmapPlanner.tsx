@@ -39,6 +39,15 @@ function RoadmapPlannerView() {
   const [expanded, setExpanded] = useState<string[] | null>(null);
   const openTerms =
     expanded ?? (params.get("term") ? [params.get("term")!] : []);
+  const activeTerm = openTerms.at(-1);
+  const activeIndex = state.semesters.findIndex((s) => s.id === activeTerm);
+  const target = state.semesters.find((s) => s.id === params.get("term"));
+  const added =
+    expanded === null
+      ? target?.courses
+          .filter((c) => params.getAll("added").includes(c.courseId))
+          .map((c) => courseById(c.courseId).name)
+      : undefined;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   function toggle(id: string) {
@@ -135,8 +144,12 @@ function RoadmapPlannerView() {
     <AdvisorShell
       title="내 진로로드맵"
       description={`${state.settings.job} · ${termLabel(state.settings.startTerm)}부터`}
-      season={openTerms.length ? "spring" : "autumn"}
-      pose={openTerms.length ? 2 : 3}
+      season={
+        !activeTerm ? "autumn" : activeTerm.endsWith("-2") ? "summer" : "spring"
+      }
+      pose={
+        added?.length ? 5 : activeIndex === 0 ? 2 : activeIndex === 1 ? 0 : 3
+      }
       actions={
         <>
           <ButtonLink href={ROUTES.ROADMAP_SHARE}>공유 설정</ButtonLink>
@@ -157,8 +170,15 @@ function RoadmapPlannerView() {
         <Notice error>{error}</Notice>
       ) : message ? (
         <Notice>{message}</Notice>
-      ) : params.get("added") === "1" ? (
-        <Notice>선택한 과목을 학기 계획에 담았습니다.</Notice>
+      ) : target && added?.length ? (
+        <Notice>
+          {termLabel(target.id)}에 {added.join(", ")}
+          {(added.at(-1)!.charCodeAt(added.at(-1)!.length - 1) - 44032) % 28 ===
+          0
+            ? "를"
+            : "을"}{" "}
+          담았습니다.
+        </Notice>
       ) : null}
       <div className="advisor-grid advisor-grid-roadmap">
         <div className="advisor-stack advisor-stack-tight">
