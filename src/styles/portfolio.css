@@ -321,7 +321,7 @@
   display: block;
   font-weight: 700;
 }
-.pf :is(input:not([type="checkbox"], [type="range"]), textarea, select),
+.pf :where(.advisor-input, input[type="file"]),
 .pf-award-field summary {
   margin-top: 5px;
   width: 100%;
