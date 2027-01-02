@@ -14,12 +14,15 @@ import {
 
 export function TrackEntry() {
   const interest = useSearchParams().get("interest");
-  const [custom, setCustom] = useState<ReturnType<typeof recommendTrack>>(null);
+  const [custom, setCustom] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const track =
-    custom ?? TRACK_OPTIONS.find((option) => option.id === interest);
+  const preset = TRACK_OPTIONS.find((option) => option.id === interest);
+  const topic = custom ?? preset?.interest;
+  const track = topic
+    ? recommendTrack({ interest: topic }).recommendations[0]
+    : null;
   if (track) {
-    const showSenior = !custom && track.id === "data";
+    const showSenior = !custom && preset?.showSenior;
     return (
       <EntryShell
         section="트랙 추천"
@@ -29,8 +32,8 @@ export function TrackEntry() {
         title={track.name}
         description={
           <>
-            <strong className="entry-interest-quote">“{track.interest}”</strong>
-            {track.description}
+            <strong className="entry-interest-quote">“{topic}”</strong>
+            {track.reason}
           </>
         }
       >
@@ -73,7 +76,7 @@ export function TrackEntry() {
           const value = String(
             new FormData(event.currentTarget).get("interest"),
           ).trim();
-          const result = recommendTrack(value);
+          const result = recommendTrack({ interest: value }).recommendations[0];
           setError(
             result
               ? ""
@@ -81,7 +84,7 @@ export function TrackEntry() {
                 ? "관련 트랙을 찾지 못했어요. 관심 분야를 더 구체적으로 적어 주세요."
                 : "관심사를 입력해 주세요.",
           );
-          setCustom(result);
+          setCustom(result ? value : null);
         }}
       >
         <label htmlFor="custom-interest">

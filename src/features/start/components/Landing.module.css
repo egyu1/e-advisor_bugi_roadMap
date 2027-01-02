@@ -1,0 +1,261 @@
+/* The Figma source is one illustration. Reuse its lettering and icons as crops. */
+.landing {
+  --art: url("/images/figma/landing-campus.png");
+  --navy: #061b44;
+  --blue: #073fd1;
+  font-family: var(--font-sans);
+  color: var(--navy);
+  background: white;
+  margin: auto;
+  width: min(100%, 1585px);
+  container-type: inline-size;
+}
+.landing header,
+.landing nav,
+.landing ol,
+.landing li,
+.landing nav a,
+.start {
+  display: flex;
+  align-items: center;
+}
+.landing header {
+  justify-content: space-between;
+  padding: 0 2.14cqw 0 3.4cqw;
+  height: max(62px, 5.24cqw);
+}
+.logo {
+  width: 17cqw;
+  aspect-ratio: 270/61;
+  background: var(--art) 4% 1% / 587% auto no-repeat;
+}
+.landing nav {
+  gap: 1.3cqw;
+}
+.landing nav a {
+  width: max(90px, 9.7cqw);
+  min-height: max(38px, 3.22cqw);
+  justify-content: center;
+  border: 2px solid;
+  border-radius: 0.8cqw;
+  font-size: max(15px, 1.48cqw);
+  font-weight: 800;
+}
+.landing nav a:last-child,
+.start {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.landing a:hover {
+  filter: brightness(0.87);
+}
+.landing a:focus-visible {
+  outline: 3px solid #ffb200;
+  outline-offset: 3px;
+}
+.hero {
+  position: relative;
+  aspect-ratio: 1585/743;
+  background: var(--art) center 33.33% / 100% auto no-repeat;
+}
+.hero h1,
+.hero p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.actions {
+  position: absolute;
+  left: 2.7%;
+  top: 62.6%;
+  width: 24.8%;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.35cqw;
+}
+.start {
+  height: 4.95cqw;
+  justify-content: center;
+  gap: 0.8cqw;
+  border-radius: 1.3cqw;
+  font-size: 2cqw;
+}
+.start span {
+  font-size: 2.4cqw;
+}
+.actions div {
+  margin: 0.45cqw auto 0;
+  width: 85%;
+  background: #d5f5ff;
+  border-radius: 1.5cqw;
+  box-shadow: 0 0 0.5cqw 0.25cqw #d5f5ff;
+}
+.actions div a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.landing ol {
+  justify-content: space-between;
+  padding: 1.2cqw 6.6cqw 1.2cqw 8cqw;
+  counter-reset: step;
+  position: relative;
+}
+.landing li {
+  position: relative;
+  gap: 0.6cqw;
+  font-size: 2cqw;
+  font-weight: 800;
+  counter-increment: step;
+  padding-left: 7.7cqw;
+  min-height: 8cqw;
+}
+.landing li::before {
+  content: "0" counter(step);
+  color: var(--blue);
+  font-size: 2.45cqw;
+  font-weight: 900;
+}
+.landing li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 7cqw;
+  height: 8cqw;
+  background: var(--art) 8.8% 97.4% / 100cqw auto no-repeat;
+}
+.landing li:nth-child(2) {
+  padding-left: 12cqw;
+}
+.landing li:nth-child(2)::after {
+  width: 11.5cqw;
+  background-position: 40.4% 97.4%;
+}
+.landing li:nth-child(3) {
+  padding-left: 11.5cqw;
+}
+.landing li:nth-child(3)::after {
+  width: 11cqw;
+  background-position: 76.5% 97.4%;
+}
+.landing li + li {
+  margin-left: 7cqw;
+}
+.landing ol::before,
+.landing ol::after {
+  content: "";
+  position: absolute;
+  width: 5.6cqw;
+  height: 2.1cqw;
+  background: var(--art) 31.2% 93.7% / 100cqw auto no-repeat;
+  left: 29.1cqw;
+}
+.landing ol::after {
+  left: 61.5cqw;
+}
+.landing footer {
+  text-align: right;
+  font-size: 13px;
+  color: var(--color-muted);
+  padding: 10px 3cqw;
+}
+@container (max-width:800px) {
+  .logo {
+    width: clamp(110px, 31cqw, 175px);
+  }
+  .landing nav a {
+    width: auto;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .hero {
+    aspect-ratio: auto;
+    background: #b7ebff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 5cqw;
+  }
+  .hero h1 {
+    position: static;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 755/332;
+    background: var(--art) left 19.5% / 210% auto no-repeat;
+    color: transparent;
+    clip-path: none;
+    mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+    font-size: 1px;
+    clip-path: polygon(
+      0 0,
+      88% 0,
+      88% 48%,
+      94% 48%,
+      94% 70%,
+      91% 87%,
+      54% 87%,
+      54% 100%,
+      0 100%
+    );
+  }
+  .hero p {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 4.2cqw;
+    font-weight: 800;
+  }
+  .hero:after {
+    content: "";
+    width: 100%;
+    aspect-ratio: 1.52;
+    background: var(--art) right 60.8% / 185% auto no-repeat;
+    mask-image: linear-gradient(transparent, #000 16%);
+  }
+  .actions {
+    position: static;
+    width: 80%;
+    margin: 4cqw auto 0;
+    font-size: 15px;
+  }
+  .start {
+    font-size: clamp(17px, 5cqw, 22px);
+    height: 54px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+  .start span {
+    font-size: 22px;
+  }
+  .actions div {
+    background: none;
+    box-shadow: none;
+    margin: 10px auto;
+  }
+  .landing ol::before,
+  .landing ol::after {
+    display: none;
+  }
+  .landing ol {
+    padding: 4cqw 5cqw;
+  }
+  .landing li:nth-child(n) {
+    padding: 15cqw 0 0;
+    gap: 1cqw;
+    font-size: 3.5cqw;
+    margin: 0;
+  }
+  .landing li:nth-child(n)::before {
+    font-size: 3.5cqw;
+  }
+  .landing li:nth-child(n)::after {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%) scale(1.7);
+    transform-origin: top;
+  }
+}

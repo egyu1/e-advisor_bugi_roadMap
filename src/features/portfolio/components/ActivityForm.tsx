@@ -226,7 +226,10 @@ export function ActivityForm({
               </label>
             </div>
             <fieldset className="pf-award-field">
-              <legend>연결할 수상 내역 (선택)</legend>
+              <legend className="pf-between w-full">
+                연결할 수상 내역 (선택)
+                <small className="font-normal text-muted">복수 선택 가능</small>
+              </legend>
               <details>
                 <summary>
                   {firstAward

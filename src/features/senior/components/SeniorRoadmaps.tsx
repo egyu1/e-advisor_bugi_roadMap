@@ -1,15 +1,25 @@
 "use client";
+import { offeringStatus } from "@/lib/terms";
 
+import { SENIOR_ROADMAPS } from "../roadmaps-mock";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, Card, EmptyState, Field, Notice } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  Notice,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
-  SENIOR_ROADMAPS,
   INITIAL_STATE,
   courseById,
   nextTerm,
+  termLabel,
 } from "@/features/roadmap/model/prototype-data";
 import {
   usePrototype,
@@ -17,12 +27,13 @@ import {
 } from "@/features/roadmap/model/prototype-store";
 
 export function SeniorRoadmaps() {
-  const router = useRouter();
+  const [copied, setCopied] = useState(false);
   const state = usePrototype();
   const [search, setQuery] = useState<string | null>(null);
   const query = search ?? state.settings.job;
   const [majorOnly, setMajorOnly] = useState(true);
   const [selected, setSelected] = useState(SENIOR_ROADMAPS[0].id);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const results = SENIOR_ROADMAPS.filter(
     (item) =>
@@ -33,7 +44,12 @@ export function SeniorRoadmaps() {
   function copy() {
     if (!roadmap) return;
     const start = state.settings.startTerm;
-    const terms = [start, nextTerm(start), nextTerm(nextTerm(start))];
+    let next = start;
+    const terms = roadmap.semesters.map(() => {
+      const term = next;
+      next = nextTerm(term);
+      return term;
+    });
     const saved = savePrototype((current) => ({
       ...current,
       title: `${roadmap.title} · 내 로드맵`,
@@ -56,7 +72,43 @@ export function SeniorRoadmaps() {
       );
       return;
     }
-    router.push(`${ROUTES.ROADMAP}?term=${start}`);
+    setCopied(true);
+  }
+  if (copied) {
+    const review = state.semesters.flatMap((semester) =>
+      semester.courses
+        .filter(
+          (c) =>
+            offeringStatus(courseById(c.courseId).offerings, semester.id) !==
+            "listed",
+        )
+        .map((c) => ({ term: semester.id, name: courseById(c.courseId).name })),
+    );
+    const target = review[0]?.term ?? state.settings.startTerm;
+    return (
+      <EntryShell
+        section="복사 완료"
+        title="내 초안으로 복사했어요"
+        description={
+          review.length ? (
+            <>
+              {"다시 확인할 과목 " + review.length + "개"}
+              {review.map((item) => (
+                <span className="block" key={item.term + item.name}>
+                  {termLabel(item.term)} · {item.name} 개설 여부를 확인하세요.
+                </span>
+              ))}
+            </>
+          ) : (
+            "내 학기 개설 여부와 졸업요건을 편성 화면에서 확인합니다."
+          )
+        }
+      >
+        <ButtonLink variant="primary" href={ROUTES.ROADMAP + "?term=" + target}>
+          해당 학기 확인
+        </ButtonLink>
+      </EntryShell>
+    );
   }
   return (
     <AdvisorShell
@@ -138,14 +190,26 @@ export function SeniorRoadmaps() {
             <div className="advisor-inset">
               <strong>내 계획에 가져오기</strong>
               <p className="advisor-caption">
-                선택한 항목을 새 초안에 복사합니다. 현재 미리보기 계획을
-                대체하며, 공개 설정은 비공개로 시작합니다. 내 학기 개설 여부와
-                졸업요건을 편성 화면에서 확인합니다.
+                선택한 항목을 초안에 복사합니다. 내 학기 개설 여부와 졸업요건을
+                편성 화면에서 확인합니다.
               </p>
             </div>
             {error && <Notice error>{error}</Notice>}
             <div>
-              <Button onClick={copy}>선택해 내 로드맵에 복사</Button>
+              <Button onClick={() => setConfirming(true)}>
+                선택해 내 로드맵에 복사
+              </Button>
+              <ConfirmDialog
+                open={confirming}
+                title="내 로드맵에 복사할까요?"
+                description="현재 미리보기 계획을 대체하며, 공개 설정은 비공개로 시작합니다."
+                confirmLabel="복사"
+                onClose={() => setConfirming(false)}
+                onConfirm={() => {
+                  setConfirming(false);
+                  copy();
+                }}
+              />
             </div>
           </Card>
         ) : (

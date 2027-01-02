@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell, Bugi } from "@/components/layout/AdvisorShell";
 import {
   Badge,
@@ -11,11 +12,12 @@ import {
   Field,
   Notice,
 } from "@/components/ui";
-import { mockProgress } from "../model/graduation";
+import { mockProgress, mockResult } from "../model/graduation";
 import { MajorProgress } from "./MajorProgress";
 import { ROUTES } from "@/constants/routes";
 import { usePrototype, savePrototype } from "../model/prototype-store";
 import {
+  plansFor,
   courseById,
   semesterCredits,
   termLabel,
@@ -36,30 +38,31 @@ export function CourseProgress() {
     semester?.courses.find((c) => c.status === "in-progress") ??
     semester?.courses[0];
   const [status, setStatus] = useState<CourseStatus | null>(null);
+  const [step, setStep] = useState<"form" | "confirm" | "complete">("form");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const progress = mockProgress(state);
-  const completed =
-    semester?.courses.filter((c) => c.status === "completed") ?? [];
-  const completedCredits = completed.reduce(
-    (sum, c) => sum + courseById(c.courseId).credits,
-    0,
-  );
-  const courseCount =
-    semester?.courses.reduce(
-      (sum, c) => sum + (courseById(c.courseId).count ?? 1),
-      0,
-    ) ?? 0;
-  const completedCount = completed.reduce(
-    (sum, c) => sum + (courseById(c.courseId).count ?? 1),
-    0,
-  );
+  const result = mockResult(state).terms.find((t) => t.term === semester?.id);
+  const completedCredits = result?.completedCredits ?? 0;
+  const courseCount = result?.plannedCourses ?? 0;
+  const completedCount = result?.completedCourses ?? 0;
   const percent = progress.requiredCredits
-    ? Math.min(100, Math.round((progress.totalCredits / progress.requiredCredits) * 100))
+    ? Math.min(
+        100,
+        Math.round((progress.totalCredits / progress.requiredCredits) * 100),
+      )
     : null;
   const label = semester ? termLabel(semester.id) : "선택한 학기";
   function save(event: FormEvent) {
     event.preventDefault();
+    if (!semester || !entry) return;
+    if (status === "completed" && entry.status !== "completed") {
+      setStep("confirm");
+      return;
+    }
+    commit();
+  }
+  function commit() {
     if (!semester || !entry) return;
     const newStatus = status ?? entry.status;
     const saved = savePrototype((current) => ({
@@ -75,6 +78,7 @@ export function CourseProgress() {
           : s,
       ),
     }));
+    setStep(saved && newStatus === "completed" ? "complete" : "form");
     if (saved) {
       setError("");
       setMessage(
@@ -85,6 +89,68 @@ export function CourseProgress() {
         "이수 상태를 브라우저에 저장하지 못했습니다. 다시 시도해 주세요.",
       );
     }
+  }
+  if (step === "confirm" && entry) {
+    const course = courseById(entry.courseId);
+    return (
+      <EntryShell
+        section="이수 기록"
+        title={course.name}
+        description={
+          label +
+          " · " +
+          (course.category === "전필"
+            ? "전공필수"
+            : course.category === "전선"
+              ? "전공선택"
+              : "교양") +
+          " " +
+          course.credits +
+          "학점"
+        }
+      >
+        <Button onClick={commit}>이수 완료로 저장</Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setStatus(null);
+            setStep("form");
+          }}
+        >
+          {STATUS_LABELS[entry.status]} 유지
+        </Button>
+      </EntryShell>
+    );
+  }
+  if (step === "complete" && semester) {
+    const required = progress.requirements.find(
+      (r) => r.category === "major_required",
+    );
+    return (
+      <EntryShell
+        section="이수 완료"
+        title="한 걸음 더 올라왔어요!"
+        description={
+          <>
+            총 이수 {progress.totalCredits} /{" "}
+            {progress.requiredCredits ?? "미정"}학점
+            {required && (
+              <>
+                {" "}
+                · 전공필수 {required.earned} / {required.requiredCredits}학점
+              </>
+            )}
+            <br />
+            이번 학기 {completedCredits} / {semesterCredits(semester)}학점 ·{" "}
+            {completedCount} / {courseCount}과목 완료
+          </>
+        }
+      >
+        <ButtonLink variant="primary" href={ROUTES.ROADMAP}>
+          계획으로 돌아가기
+        </ButtonLink>
+      </EntryShell>
+    );
   }
   return (
     <AdvisorShell
@@ -97,16 +163,23 @@ export function CourseProgress() {
       <RoadmapTabs active="progress" />
       <div className="advisor-stats">
         <Card className="advisor-stat">
-          <strong className="advisor-stat-number">{percent === null ? "미정" : percent + "%"}</strong>
+          <strong className="advisor-stat-number">
+            {percent === null ? "미정" : percent + "%"}
+          </strong>
           <p className="advisor-caption">
-            졸업 달성률 · {progress.totalCredits} / {progress.requiredCredits ?? "미정"}학점
+            졸업 달성률 · {progress.totalCredits} /{" "}
+            {progress.requiredCredits ?? "미정"}학점
           </p>
           <div className="advisor-climb" aria-hidden="true">
             <div className="advisor-climb-track">
               {Array.from({ length: 34 }, (_, i) => (
                 <i
                   key={i}
-                  className={percent !== null && i < (percent / 100) * 34 ? "is-complete" : ""}
+                  className={
+                    percent !== null && i < (percent / 100) * 34
+                      ? "is-complete"
+                      : ""
+                  }
                   style={{
                     transform: `translateY(${25 - 50 * (0.5 - Math.cos((i / 33) * Math.PI) / 2)}px)`,
                   }}
@@ -162,8 +235,16 @@ export function CourseProgress() {
                       <strong>{course.name}</strong>
                       <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
-                        {item.status === "planned" ? STATUS_LABELS[item.status] : (
-                          <Badge variant={item.status === "completed" ? "completed" : "ongoing"}>
+                        {item.status === "planned" ? (
+                          STATUS_LABELS[item.status]
+                        ) : (
+                          <Badge
+                            variant={
+                              item.status === "completed"
+                                ? "completed"
+                                : "ongoing"
+                            }
+                          >
                             {STATUS_LABELS[item.status]}
                           </Badge>
                         )}
@@ -176,11 +257,15 @@ export function CourseProgress() {
                   이 학기에는 담은 과목이 없어요. 로드맵에서 과목을 담아 주세요.
                 </EmptyState>
               )
-            ) : semester?.activity ? (
-              <div className="advisor-list-item">
-                <strong>{semester.activity}</strong>
-                <p className="advisor-caption">계획</p>
-              </div>
+            ) : semester && plansFor(semester).length ? (
+              plansFor(semester).map((plan) => (
+                <div className="advisor-list-item" key={plan.title}>
+                  <strong>{plan.title}</strong>
+                  <p className="advisor-caption">
+                    계획{plan.memo && " · " + plan.memo}
+                  </p>
+                </div>
+              ))
             ) : (
               <EmptyState>아직 등록된 비교과 이수 내역이 없습니다.</EmptyState>
             )}

@@ -278,6 +278,31 @@
 .advisor-grid-courses {
   grid-template-columns: minmax(0, 536fr) minmax(0, 580fr);
 }
+.activity-grid {
+  grid-template-columns: minmax(0, 710fr) minmax(0, 406fr);
+  font-size: 14px;
+  line-height: 24px;
+}
+.activity-grid .advisor-tab {
+  line-height: 20px;
+  padding: 6px 10px;
+  min-height: 35px;
+  text-decoration: none;
+}
+.activity-choice {
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--advisor-line);
+}
+.activity-choice[data-selected="true"] {
+  background: var(--advisor-pale);
+}
+.activity-choice .advisor-caption {
+  line-height: 23px;
+}
+.activity-choice .advisor-row {
+  margin-top: 4px;
+}
 .advisor-grid-senior {
   grid-template-columns: minmax(0, 498fr) minmax(0, 618fr);
 }
