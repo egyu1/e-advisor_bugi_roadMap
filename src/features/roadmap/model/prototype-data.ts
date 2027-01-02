@@ -38,6 +38,7 @@ export interface PreviewSettings {
   creditLimit: number;
 }
 export interface ShareSettings {
+  previewId?: string;
   visibility: "private" | "public";
   title: boolean;
   courses: boolean;
