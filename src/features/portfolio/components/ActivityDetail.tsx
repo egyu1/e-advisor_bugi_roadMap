@@ -1,29 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui";
 import { entryName, linked, nameOf, termOf, webUrl } from "../model/activities";
 import { labels, type Activity, type Photo } from "../model/portfolio-mock";
 
-export function Overlay({
-  title,
-  children,
-  close,
-}: {
-  title: string;
-  children: ReactNode;
-  close: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    return () => d.close();
-  }, []);
-  return (
-    <dialog ref={ref} aria-label={title} onCancel={close} className="pf-modal">
-      {children}
-    </dialog>
-  );
-}
 export function Picture({
   photo,
   index,
@@ -212,9 +191,9 @@ export function ActivityDetail({
           </b>
           <h2>{nameOf(a)}</h2>
         </div>
-        <button aria-label="닫기" onClick={close}>
+        <Button variant="plain" aria-label="닫기" onClick={close}>
           ×
-        </button>
+        </Button>
       </header>
       <div className="pf-scroll">
         {integrated ? (
@@ -289,10 +268,16 @@ export function ActivityDetail({
                   </p>
                 </div>
                 <div className="pf-row">
-                  <button onClick={() => edit(x)}>수정</button>
-                  <button className="text-danger" onClick={() => remove(x)}>
+                  <Button variant="plain" onClick={() => edit(x)}>
+                    수정
+                  </Button>
+                  <Button
+                    variant="plain"
+                    className="text-danger"
+                    onClick={() => remove(x)}
+                  >
                     삭제
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}

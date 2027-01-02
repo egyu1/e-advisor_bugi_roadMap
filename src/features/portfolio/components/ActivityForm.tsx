@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { Bugi } from "@/components/layout/AdvisorShell";
-import { Button, Checkbox } from "@/components/ui";
-import { Overlay, Picture } from "./ActivityDetail";
+import {
+  Input,
+  SearchInput,
+  Select,
+  Textarea,
+  DialogFrame,
+  Button,
+  Checkbox,
+} from "@/components/ui";
+import { Picture } from "./ActivityDetail";
 import { kinds, labels, terms, type Activity } from "../model/portfolio-mock";
 import { linked, nameOf, termOf, webUrl } from "../model/activities";
 import { uploadFile } from "../model/portfolio-store";
@@ -41,7 +49,7 @@ export function ActivityForm({
     return (
       <label>
         {label}
-        <input
+        <Input
           type={type}
           value={String(a[key] ?? "")}
           required={required}
@@ -82,7 +90,7 @@ export function ActivityForm({
     }
   }
   return (
-    <Overlay close={close} title={title}>
+    <DialogFrame open onClose={close} aria-label={title} className="pf-modal">
       <header className="pf-between">
         <h2>{title}</h2>
         <Bugi pose={16} />
@@ -125,7 +133,7 @@ export function ActivityForm({
         )}
         <label>
           활동 학기
-          <select
+          <Select
             value={a.term}
             onChange={(e) => set({ ...a, term: e.target.value })}
           >
@@ -134,7 +142,7 @@ export function ActivityForm({
                 {t.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {a.kind === "project" ? (
           <>
@@ -152,7 +160,7 @@ export function ActivityForm({
               <small>
                 문제 상황, 직접 한 일, 결과를 구체적으로 적어 주세요.
               </small>
-              <textarea
+              <Textarea
                 required
                 rows={10}
                 maxLength={5000}
@@ -175,7 +183,7 @@ export function ActivityForm({
               {photos.map((p, i) => (
                 <div key={i}>
                   <Picture photo={p} index={i} />
-                  <input
+                  <Input
                     aria-label="사진 설명"
                     value={p.caption}
                     onChange={(e) =>
@@ -187,14 +195,14 @@ export function ActivityForm({
                       })
                     }
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="plain"
                     onClick={() =>
                       set({ ...a, photos: photos.filter((_, j) => j !== i) })
                     }
                   >
                     사진 삭제
-                  </button>
+                  </Button>
                 </div>
               ))}
               <label className="pf-upload">
@@ -214,12 +222,12 @@ export function ActivityForm({
             <div className="pf-between">
               <b>첨부파일 (선택)</b>
               {a.file && (
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   onClick={() => set({ ...a, file: undefined })}
                 >
                   {a.file.name} ×
-                </button>
+                </Button>
               )}
               <label className="pf-upload">
                 파일 추가
@@ -247,8 +255,8 @@ export function ActivityForm({
                       (ids.length > 1 ? " 외 " + (ids.length - 1) + "건" : "")
                     : "수상 내역 선택"}
                 </summary>
-                <input
-                  type="search"
+                <SearchInput
+                  aria-label="대회명 또는 상명 검색"
                   placeholder="대회명 또는 상명 검색"
                   value={query}
                   onChange={(e) => search(e.target.value)}
@@ -322,7 +330,7 @@ export function ActivityForm({
             <label>
               출품작 (선택)　
               <small>내 프로젝트에서 선택하거나 직접 입력할 수 있어요.</small>
-              <select
+              <Select
                 aria-label="출품작 (선택)"
                 value={a.projectId || (a.entry !== undefined ? "direct" : "")}
                 onChange={(e) =>
@@ -345,7 +353,7 @@ export function ActivityForm({
                 </optgroup>
                 <option value="direct">직접 입력</option>
                 <option value="">출품작 없음</option>
-              </select>
+              </Select>
             </label>
             {a.entry !== undefined && (
               <>
@@ -382,6 +390,6 @@ export function ActivityForm({
           </Button>
         </div>
       </form>
-    </Overlay>
+    </DialogFrame>
   );
 }

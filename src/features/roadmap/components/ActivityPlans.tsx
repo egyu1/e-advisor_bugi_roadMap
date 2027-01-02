@@ -111,9 +111,9 @@ function ActivityPlansView({ activities }: { activities: Activity[] }) {
           <div className="advisor-row">
             {Object.entries({ all: "전체", ...activityTypes }).map(
               ([id, name]) => (
-                <button
+                <Button
+                  variant="tab"
                   key={id}
-                  className={`advisor-tab advisor-tab-soft ${id === filter ? "is-active" : ""}`}
                   aria-pressed={id === filter}
                   onClick={() => {
                     setFilter(id);
@@ -123,7 +123,7 @@ function ActivityPlansView({ activities }: { activities: Activity[] }) {
                   }}
                 >
                   {name}
-                </button>
+                </Button>
               ),
             )}
           </div>
@@ -154,14 +154,14 @@ function ActivityPlansView({ activities }: { activities: Activity[] }) {
                     출처 보기
                   </a>
                   )}
-                  <button
-                    className={`advisor-tab advisor-tab-soft ${choice.id === a.id ? "is-active" : ""}`}
+                  <Button
+                    variant="tab"
                     aria-pressed={choice.id === a.id}
                     aria-label={a.title + " 선택"}
                     onClick={() => choose(a)}
                   >
                     {choice.id === a.id ? "선택됨" : "선택"}
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}

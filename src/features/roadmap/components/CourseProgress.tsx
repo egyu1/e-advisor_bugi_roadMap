@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell, Bugi } from "@/components/layout/AdvisorShell";
 import {
+  Select,
   Badge,
   Button,
   ButtonLink,
@@ -245,20 +246,20 @@ function CourseProgressView() {
       <div className="advisor-grid advisor-grid-progress">
         <Card title="이번 학기 이수 내역">
           <div className="advisor-row" role="group" aria-label="이수 내역 종류">
-            <button
-              className={`advisor-tab advisor-tab-soft ${tab === "courses" ? "is-active" : ""}`}
+            <Button
+              variant="tab"
               onClick={() => setTab("courses")}
               aria-pressed={tab === "courses"}
             >
               교과
-            </button>
-            <button
-              className={`advisor-tab advisor-tab-soft ${tab === "activities" ? "is-active" : ""}`}
+            </Button>
+            <Button
+              variant="tab"
               onClick={() => setTab("activities")}
               aria-pressed={tab === "activities"}
             >
               비교과
-            </button>
+            </Button>
           </div>
           {tab === "courses" && (
             <p className="advisor-caption" id="progress-status-help">
@@ -276,8 +277,8 @@ function CourseProgressView() {
                       <strong>{course.name}</strong>
                       <p className="advisor-caption">
                         {course.category} · {course.credits}학점 ·{" "}
-                        <button
-                          type="button"
+                        <Button
+                          variant="plain"
                           className="advisor-course-status"
                           aria-label={`${course.name} · 현재 ${STATUS_LABELS[item.status]}, ${STATUS_LABELS[NEXT_STATUS[item.status]]} 상태로 변경`}
                           aria-describedby="progress-status-help"
@@ -294,7 +295,7 @@ function CourseProgressView() {
                           >
                             {STATUS_LABELS[item.status]}
                           </Badge>
-                        </button>
+                        </Button>
                       </p>
                     </div>
                   );
@@ -339,9 +340,8 @@ function CourseProgressView() {
         <form onSubmit={save}>
           <Card title="이수 내역 입력">
             <Field label="학기" htmlFor="progress-term">
-              <select
+              <Select
                 id="progress-term"
-                className="advisor-input"
                 value={semester?.id ?? ""}
                 onChange={(e) => {
                   setTerm(e.target.value);
@@ -354,12 +354,11 @@ function CourseProgressView() {
                     {termLabel(s.id)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="과목" htmlFor="progress-course">
-              <select
+              <Select
                 id="progress-course"
-                className="advisor-input"
                 value={entry?.courseId ?? ""}
                 onChange={(e) => {
                   setCourseId(e.target.value);
@@ -377,12 +376,11 @@ function CourseProgressView() {
                     {courseById(c.courseId).credits}학점
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="이수 상태" htmlFor="progress-status">
-              <select
+              <Select
                 id="progress-status"
-                className="advisor-input"
                 value={status ?? entry?.status ?? "planned"}
                 onChange={(e) => setStatus(e.target.value as CourseStatus)}
                 disabled={!entry}
@@ -392,7 +390,7 @@ function CourseProgressView() {
                     {value}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <div>
               <Button type="submit" disabled={!entry || pending}>

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { EntryShell } from "@/components/layout/EntryShell";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import {
+  SearchInput,
   Button,
   ButtonLink,
   Card,
@@ -168,10 +169,8 @@ function SeniorRoadmapsView() {
       <div className="advisor-grid advisor-grid-senior">
         <Card title="공개 로드맵 찾기">
           <Field label="검색" htmlFor="senior-query">
-            <input
-              className="advisor-input"
+            <SearchInput
               id="senior-query"
-              type="search"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -182,8 +181,8 @@ function SeniorRoadmapsView() {
           </Field>
           {me?.profile?.majorId && (
             <div className="advisor-row" role="group" aria-label="전공 필터">
-              <button
-                className={`advisor-tab advisor-tab-soft ${majorOnly ? "is-active" : ""}`}
+              <Button
+                variant="tab"
                 onClick={() => {
                   setMajorOnly(true);
                   setSelected(null);
@@ -191,9 +190,9 @@ function SeniorRoadmapsView() {
                 aria-pressed={majorOnly}
               >
                 {majorName}
-              </button>
-              <button
-                className={`advisor-tab advisor-tab-soft ${!majorOnly ? "is-active" : ""}`}
+              </Button>
+              <Button
+                variant="tab"
                 onClick={() => {
                   setMajorOnly(false);
                   setSelected(null);
@@ -201,7 +200,7 @@ function SeniorRoadmapsView() {
                 aria-pressed={!majorOnly}
               >
                 모든 전공
-              </button>
+              </Button>
             </div>
           )}
           <p className="advisor-caption" role="status">
@@ -212,7 +211,8 @@ function SeniorRoadmapsView() {
           {list.error && <Notice error>{list.error.message}</Notice>}
           <div className="grid gap-2 max-h-[52dvh] overflow-y-auto p-1">
           {results.map((item) => (
-            <button
+            <Button
+              variant="plain"
               key={item.id}
               className={`advisor-result ${selectedId === item.id ? "is-selected" : ""}`}
               onClick={() => setSelected(item.id)}
@@ -227,7 +227,7 @@ function SeniorRoadmapsView() {
               <span className="advisor-caption">
                 {selectedId === item.id ? "선택된 로드맵" : "자세히 보기"}
               </span>
-            </button>
+            </Button>
           ))}
           </div>
           {list.data && !results.length && (

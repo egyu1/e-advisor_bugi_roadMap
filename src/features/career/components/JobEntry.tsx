@@ -5,6 +5,7 @@ import { api, useApi, toApiError } from "@/lib/client/api";
 import { RoadmapGate } from "@/features/roadmap/components/RoadmapGate";
 import { EntryShell } from "@/components/layout/EntryShell";
 import {
+  SearchInput,
   Button,
   ButtonLink,
   Checkbox,
@@ -188,8 +189,8 @@ const filters = [
                 .join("  ·  ")}
             </p>
             {result.recommendations.map((item) => (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="job-result"
                 key={item.job.id}
                 onClick={() => setDetail(item)}
@@ -199,7 +200,7 @@ const filters = [
                   <span>상세 보기</span>
                 </strong>
                 {item.reason}
-              </button>
+              </Button>
             ))}
           </div>
         ) : (
@@ -245,8 +246,7 @@ const filters = [
           </div>
         )}
         <div className="job-divider">또는 직접 찾아보기</div>
-        <input
-          type="search"
+        <SearchInput
           className="entry-explore-input"
           aria-label="직무명이나 관심 키워드 검색"
           placeholder="직무명이나 관심 키워드 검색"

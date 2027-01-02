@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EntryShell } from "@/components/layout/EntryShell";
-import { Button, ButtonLink } from "@/components/ui";
+import { Input, Button, ButtonLink } from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import { api, toApiError } from "@/lib/client/api";
 
@@ -112,7 +112,7 @@ export function TrackEntry() {
         <label htmlFor="custom-interest">
           기타 · 하고 싶은 일을 직접 적어 주세요
         </label>
-        <input
+        <Input
           className="entry-explore-input"
           id="custom-interest"
           name="interest"

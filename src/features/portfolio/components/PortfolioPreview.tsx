@@ -3,7 +3,15 @@ import { usePortfolioStore } from "../model/portfolio-store";
 import "@/styles/portfolio-export.css";
 
 import { useState } from "react";
-import { Button, ButtonLink, Checkbox, Dialog } from "@/components/ui";
+import {
+  Input,
+  Select,
+  Textarea,
+  Button,
+  ButtonLink,
+  Checkbox,
+  Dialog,
+} from "@/components/ui";
 import { ROUTES } from "@/constants/routes";
 import {
   student,
@@ -266,9 +274,9 @@ function PortfolioPreviewView() {
             공개 자료 링크
           </Checkbox>
         )}
-        <button className="pf-link" onClick={() => show(a)}>
+        <Button variant="plain" className="pf-link" onClick={() => show(a)}>
           자료 확인
-        </button>
+        </Button>
       </div>
     );
   }
@@ -384,7 +392,7 @@ function PortfolioPreviewView() {
             {manual ? (
               <label>
                 공고 내용 직접 입력
-                <textarea
+                <Textarea
                   rows={5}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -393,7 +401,7 @@ function PortfolioPreviewView() {
             ) : (
               <label>
                 채용 공고 링크
-                <input
+                <Input
                   type="url"
                   value={url}
                   onChange={(e) => {
@@ -417,7 +425,8 @@ function PortfolioPreviewView() {
               </Button>
             </div>
             <div className="pf-between pf-end">
-              <button
+              <Button
+                variant="plain"
                 className="pf-link"
                 onClick={() => {
                   setAnalysis(undefined);
@@ -426,7 +435,7 @@ function PortfolioPreviewView() {
                 }}
               >
                 공고 없이 만들기
-              </button>
+              </Button>
               <Button
                 disabled={(manual ? !body.trim() : !webUrl(url)) || !!busy}
                 onClick={async () => {
@@ -556,12 +565,13 @@ function PortfolioPreviewView() {
                   </Checkbox>
                 );
               })}
-              <button
+              <Button
+                variant="plain"
                 className="pf-link pf-change-selection"
                 onClick={() => expand(!expanded)}
               >
                 {expanded ? "목록 접기" : "전체 기록에서 변경"}
-              </button>
+              </Button>
             </div>
             {expanded && kinds.map(choices)}
             <div className="pf-between pf-end">
@@ -588,7 +598,7 @@ function PortfolioPreviewView() {
                   : "희망 직무와 프로젝트 기여 내용을 바탕으로 관련 수상과 자격증까지 골라 드려요."}
               </p>
             </div>
-            <select
+            <Select
               aria-label="희망 직무"
               value={job}
               onChange={(e) => {
@@ -603,7 +613,7 @@ function PortfolioPreviewView() {
               {jobs.map((j) => (
                 <option key={j.id}>{j.name}</option>
               ))}
-            </select>
+            </Select>
             <Button
               disabled={!!busy}
               onClick={async () => {
@@ -698,7 +708,7 @@ function PortfolioPreviewView() {
                     ? current.title + "　·　" + (currentPage + 1) + "쪽"
                     : summary}
                 </small>
-                <textarea
+                <Textarea
                   aria-label="초안 문구"
                   maxLength={5000}
                   required

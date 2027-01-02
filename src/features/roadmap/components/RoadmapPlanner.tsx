@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
 import {
+  Select,
   Accordion,
   Button,
   ButtonLink,
@@ -297,8 +298,9 @@ function RoadmapPlannerView() {
                             <td>{course.credits}학점</td>
                             <td>
                               <div className="advisor-course-tools">
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="secondary"
+                                  className="advisor-button-small"
                                   aria-label={`${course.name} 이동`}
                                   onClick={() =>
                                     setStep({
@@ -309,17 +311,17 @@ function RoadmapPlannerView() {
                                   }
                                 >
                                   이동
-                                </button>
-                                <button
-                                  type="button"
-                                  className="advisor-remove"
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  className="advisor-button-small advisor-remove"
                                   aria-label={`${course.name} 삭제`}
                                   onClick={() =>
                                     removeCourse(semester.id, item.courseId)
                                   }
                                 >
                                   삭제
-                                </button>
+                                </Button>
                               </div>
                             </td>
                           </tr>
@@ -352,8 +354,8 @@ function RoadmapPlannerView() {
                   </ButtonLink>
                   <label className="advisor-caption">
                     학점 상한{" "}
-                    <select
-                      className="advisor-input !min-h-8 !w-auto !py-0"
+                    <Select
+                      className="!min-h-8 !w-auto !py-0"
                       aria-label={`${termLabel(semester.id)} 학점 상한`}
                       value={semester.creditLimit}
                       onChange={(e) => {
@@ -378,7 +380,7 @@ function RoadmapPlannerView() {
                           {limit}학점
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 </div>
               </Accordion>

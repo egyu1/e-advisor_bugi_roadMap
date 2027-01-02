@@ -44,8 +44,8 @@ function RecordCard({
       ? [a.role, a.team]
       : [a.organizer, entryName(a, items)];
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={"pf-record " + a.kind}
       aria-pressed={active}
       onClick={open}
@@ -75,7 +75,7 @@ function RecordCard({
         <strong>{nameOf(a)}</strong>
         <small>{meta.filter(Boolean).join(" · ")}</small>
       </span>
-    </button>
+    </Button>
   );
 }
 export function PortfolioEditor() {
