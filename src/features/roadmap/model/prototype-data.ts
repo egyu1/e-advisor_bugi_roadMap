@@ -10,6 +10,7 @@ export interface PreviewCourse {
   count?: number;
   terms: string[];
   recommended?: boolean;
+  reviewOnCopy?: boolean;
   description?: string;
   evidence?: { week: number; title: string; excerpt: string };
 }
@@ -93,6 +94,7 @@ export const COURSES: PreviewCourse[] = [
   },
   {
     id: "algorithms",
+    reviewOnCopy: true,
     name: "알고리즘",
     category: "전필",
     credits: 3,
