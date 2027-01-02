@@ -1,4 +1,5 @@
 // GET   /api/me  로그인 사용자와 프로필. 프로필을 아직 입력하지 않았으면 profile=null.
+// trackIds: 내 소속 트랙(최대 2개). 과목 추천은 공통 과목과 이 트랙들의 과목을 추천한다.
 // POST  /api/me  프로필 전체 저장(처음 입력 또는 전체 교체). { name, majorId, admissionYear, trackIds?, currentGrade? }
 //                전체 교체라 trackIds 를 빼면 빈 배열, currentGrade 를 빼면 null 로 저장된다(대표 로드맵·희망 직무는 유지).
 // PATCH /api/me  프로필 일부 수정. 보낸 항목만 바꾸고 뺀 항목은 그대로 둔다.
@@ -12,6 +13,7 @@
 // 사용자 세션 클라이언트를 써서 RLS(본인 행만)가 적용된다.
 import { jsonError } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
+import { findTrack } from "@/lib/tracks";
 
 type ProfileRow = {
   name: string;
@@ -56,12 +58,13 @@ const check = {
       : jsonError(422, "invalid_input", "입학년도가 올바르지 않습니다.");
   },
   trackIds(v: unknown) {
+    // 학교 규정: 트랙은 최대 2개까지 선택한다. 컴퓨터공학부 4개 트랙 코드만 받는다.
     return Array.isArray(v) &&
-      v.length <= 3 &&
-      v.every((t) => typeof t === "string" && CODE_PATTERN.test(t)) &&
+      v.length <= 2 &&
+      v.every((t) => typeof t === "string" && CODE_PATTERN.test(t) && !!findTrack(t)) &&
       new Set(v).size === v.length
       ? (v as string[])
-      : jsonError(422, "invalid_input", "trackIds 는 중복 없는 트랙 코드 배열(최대 3개)이어야 합니다.");
+      : jsonError(422, "invalid_input", "trackIds 는 중복 없는 트랙 코드 배열(최대 2개: web, data, mobile, vr)이어야 합니다.");
   },
   currentGrade(v: unknown) {
     return v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 6)

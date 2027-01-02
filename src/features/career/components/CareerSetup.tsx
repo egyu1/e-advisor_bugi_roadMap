@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdvisorShell } from "@/components/layout/AdvisorShell";
-import { Button, Card, Field, Input, Notice } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, Notice } from "@/components/ui";
+import { TRACKS } from "@/lib/tracks";
 import {
   studentSummary,
   termLabel,
@@ -64,6 +65,7 @@ function CareerSetupLoaded() {
       jobs={jobs}
       majors={majors}
       hasProfile={!!profile}
+      initialTracks={profile?.trackIds ?? []}
       currentGrade={currentGradeOf(profile)}
     />
   );
@@ -75,6 +77,7 @@ function CareerSetupForm({
   jobs,
   majors,
   hasProfile,
+  initialTracks,
   currentGrade,
 }: {
   initial: PreviewSettings;
@@ -82,11 +85,21 @@ function CareerSetupForm({
   jobs: Job[];
   majors: Major[];
   hasProfile: boolean;
+  initialTracks: string[];
   currentGrade: number | null;
 }) {
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
   const [name, setName] = useState("");
+  // 내 소속 트랙(최대 2개). 비워 두면 모든 트랙에서 과목을 추천한다.
+  const [tracks, setTracks] = useState<string[]>(initialTracks);
+  const [trackSaved, setTrackSaved] = useState(false);
+  function toggleTrack(id: string, on: boolean) {
+    setTrackSaved(false);
+    setTracks((current) =>
+      on ? [...current, id].slice(0, 2) : current.filter((t) => t !== id),
+    );
+  }
   const [method, setMethod] = useState("new");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -125,6 +138,7 @@ function CareerSetupForm({
       ...(hasProfile ? {} : { name: name.trim() }),
       majorId: major.id,
       admissionYear: Number(settings.admissionYear),
+      trackIds: tracks,
     });
     if (!saved.ok) {
       setPending(false);
@@ -150,6 +164,27 @@ function CareerSetupForm({
     }
     clearDraft();
     router.push(ROUTES.ROADMAP);
+  }
+  // 로드맵은 그대로 두고 트랙만 바꿔 저장한다(이미 학업 정보를 입력한 학생용).
+  async function saveTracksOnly() {
+    if (!major || !/^\d{4}$/.test(settings.admissionYear)) {
+      setError("전공과 입학년도를 선택해 주세요.");
+      return;
+    }
+    setPending(true);
+    setError("");
+    const saved = await saveProfile({
+      majorId: major.id,
+      admissionYear: Number(settings.admissionYear),
+      trackIds: tracks,
+    });
+    setPending(false);
+    if (!saved.ok) {
+      setError(saved.error.message);
+      return;
+    }
+    await reloadRoadmap();
+    setTrackSaved(true);
   }
   return (
     <AdvisorShell
@@ -267,6 +302,39 @@ function CareerSetupForm({
                 </select>
               </Field>
             </div>
+          </Card>
+          <Card title="내 트랙 (최대 2개)" className="advisor-card-large">
+            <p className="advisor-caption">
+              선택한 트랙의 과목과 공통 과목을 추천하고, 트랙 전공필수를 이수구분에 반영합니다.
+              아직 정하지 않았다면 비워 두세요. 모든 트랙에서 추천합니다.
+            </p>
+            <div className="advisor-stack advisor-stack-tight" role="group" aria-label="내 트랙">
+              {TRACKS.map((track) => (
+                <Checkbox
+                  key={track.id}
+                  checked={tracks.includes(track.id)}
+                  disabled={!tracks.includes(track.id) && tracks.length >= 2}
+                  onChange={(on) => toggleTrack(track.id, on)}
+                >
+                  {track.name}
+                </Checkbox>
+              ))}
+            </div>
+            <p className="advisor-caption" role="status">
+              {tracks.length >= 2
+                ? "트랙 2개를 모두 골랐어요. 바꾸려면 하나를 먼저 해제해 주세요."
+                : `${tracks.length}개 선택`}
+            </p>
+            {hasProfile && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={saveTracksOnly}
+              >
+                {trackSaved ? "트랙을 저장했어요" : "트랙만 저장 (로드맵은 그대로)"}
+              </Button>
+            )}
           </Card>
         </div>
         <Card title="계획 시작 방법" className="advisor-card-large">
