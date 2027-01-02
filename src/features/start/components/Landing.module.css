@@ -15,7 +15,7 @@
 .landing ol,
 .landing li,
 .landing nav a,
-.start {
+.landing .start {
   display: flex;
   align-items: center;
 }
@@ -33,6 +33,7 @@
   gap: 1.3cqw;
 }
 .landing nav a {
+  padding: 0;
   width: max(90px, 9.7cqw);
   min-height: max(38px, 3.22cqw);
   justify-content: center;
@@ -42,7 +43,7 @@
   font-weight: 800;
 }
 .landing nav a:last-child,
-.start {
+.landing .start {
   background: var(--blue);
   color: white;
   border-color: var(--blue);
@@ -76,7 +77,10 @@
   font-weight: 800;
   font-size: 1.35cqw;
 }
-.start {
+.landing .start {
+  padding: 0;
+  min-height: 0;
+  font-weight: 800;
   height: 4.95cqw;
   justify-content: center;
   gap: 0.8cqw;
@@ -222,7 +226,7 @@
     margin: 4cqw auto 0;
     font-size: 15px;
   }
-  .start {
+  .landing .start {
     font-size: clamp(17px, 5cqw, 22px);
     height: 54px;
     border-radius: 14px;
