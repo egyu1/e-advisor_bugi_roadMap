@@ -80,11 +80,29 @@ src/
 │   └── ui/                     # 공용 UI 컴포넌트
 ├── constants/                  # 라우트 경로 등 전역 상수
 ├── features/                   # 도메인별 기능 모듈 (start, auth, career, roadmap, senior, portfolio)
+├── mocks/                      # FE 목업 응답과 예시 데이터
 ├── lib/                        # 공용 유틸리티 및 클라이언트 헬퍼
 └── types/                      # 공통 도메인 타입 정의
 ```
 
 ---
+
+## 프론트엔드 목업
+
+화면에서 사용하는 예시 데이터는 [src/mocks](src/mocks)에 모아 둡니다. 필요한 파일에서 직접 가져옵니다.
+
+| 확인할 데이터 | 파일 |
+| --- | --- |
+| 학생 정보 | `student.mock.ts`의 로드맵용 `meResponse`와 포트폴리오 시안용 `portfolioMeResponse` |
+| 전공, 학기, 입학년도, 학점 상한 | `academic.mock.ts` |
+| 관심사와 트랙, 직무 목록과 추천 예시 | `track.mock.ts`, `job.mock.ts`, `job-recommendations.mock.ts` |
+| 교과목, 비교과, 졸업요건과 기존 이수 학점 | `course.mock.ts`, `activity.mock.ts`, `graduation.mock.ts` |
+| 개인 및 선배 로드맵, 포트폴리오, 상태 미리보기 | `roadmap.mock.ts`, `senior.mock.ts`, `portfolio.mock.ts`, `preview.mock.ts` |
+| 직무 및 교육과정 원본 목록 | `data/jobs.json`, `data/major-catalog.ts` |
+
+추천 순위 계산, 이수율 계산, 화면 상태 변환과 저장은 각 기능의 `model/`에서 처리합니다.
+브라우저에 로드맵이나 포트폴리오를 저장했다면 저장값이 초기 예시보다 우선합니다.
+초기 데이터를 확인하려면 새 시크릿 창에서 미리보기를 엽니다.
 
 ## 시작하기
 
