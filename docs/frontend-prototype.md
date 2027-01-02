@@ -31,7 +31,7 @@ npm run dev
 | `/career/setup` | 직무·학업 조건 선택, 빈 새 계획 생성, 선배 로드맵 진입 |
 | `/roadmap` | 학기 펼침, 학기 추가, 과목 이동·삭제, 학점 상한 변경, 저장 |
 | `/roadmap/courses` | 검색·필터, 여러 과목 선택, 근거·발췌 펼침, 선택 학기에 담기 |
-| `/roadmap/activities` | 공통 e-Advisor 레이아웃, 비교과 활동 탭 표시, 추천·상세·계획의 준비 안내 및 관련 화면 이동 |
+| `/roadmap/activities` | 유형별 비교과 후보 조회, 출처 확인, 학기별 계획과 메모 저장 |
 | `/senior-roadmaps` | 검색·전공 필터, 상세 선택, 비공개 초안으로 복사 |
 | `/roadmap/share` | 공개 범위·항목 변경, 미리보기, 저장·취소 |
 | `/roadmap/progress` | 학기·과목·이수 상태 선택, 저장, 학점 요약·진행률 반영 |
