@@ -58,13 +58,14 @@ export function resolveCategory(
   return { category, trackId };
 }
 
-// 응답용: { category, categoryName, creditTrack } (모르면 모두 null)
-// creditTrack: 그 이수구분으로 인정할 트랙(트랙별 전공필수일 때), 트랙과 무관하면 null
+// 응답용: { creditCategory, creditCategoryName, creditTrack } (판단할 수 없으면 모두 null)
+//   creditCategory: major_required / major_elective / general / other (이수 완료 처리의 creditCategory 와 같은 값)
+//   creditTrack: 그 이수구분으로 인정할 트랙(트랙별 전공필수일 때), 트랙과 무관하면 null
 export function categoryFields(rules: unknown, student?: Student) {
   const resolved = resolveCategory(rules, student);
   return {
-    category: resolved?.category ?? null,
-    categoryName: resolved ? CATEGORY_NAMES[resolved.category] : null,
+    creditCategory: resolved?.category ?? null,
+    creditCategoryName: resolved ? CATEGORY_NAMES[resolved.category] : null,
     creditTrack: resolved?.trackId ?? null,
   };
 }
@@ -73,8 +74,8 @@ export function categoryFields(rules: unknown, student?: Student) {
 export function recordedCategoryFields(record: { category: unknown; trackId?: unknown }) {
   const category = isCreditCategory(record.category) ? record.category : null;
   return {
-    category,
-    categoryName: category ? CATEGORY_NAMES[category] : null,
+    creditCategory: category,
+    creditCategoryName: category ? CATEGORY_NAMES[category] : null,
     creditTrack: typeof record.trackId === "string" ? record.trackId : null,
   };
 }

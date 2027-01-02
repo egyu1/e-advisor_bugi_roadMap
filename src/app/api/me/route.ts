@@ -1,8 +1,12 @@
 // GET   /api/me  로그인 사용자와 프로필. 프로필을 아직 입력하지 않았으면 profile=null.
 // POST  /api/me  프로필 전체 저장(처음 입력 또는 전체 교체). { name, majorId, admissionYear, trackIds?, currentGrade? }
-//                전체 교체라 trackIds 를 빼면 빈 배열, currentGrade 를 빼면 null 로 저장된다.
+//                전체 교체라 trackIds 를 빼면 빈 배열, currentGrade 를 빼면 null 로 저장된다(대표 로드맵·희망 직무는 유지).
 // PATCH /api/me  프로필 일부 수정. 보낸 항목만 바꾸고 뺀 항목은 그대로 둔다.
 //                trackIds: [] 와 currentGrade: null 은 "비우기"로 처리한다. 프로필이 없으면 404(POST 로 먼저 등록).
+//                primaryRoadmapId: 대표 로드맵(내 로드맵 ID 또는 null 로 해제). 대표 로드맵을 지우면 자동으로 null 이 된다.
+//                targetJobId: 대표 로드맵이 없을 때 쓰는 희망 직무(jobs.id 또는 null).
+// 응답 profile: { name, majorId, admissionYear, trackIds, currentGrade, primaryRoadmapId, targetJobId }
+//   목표 직무 기준: 대표 로드맵이 있으면 그 로드맵의 jobId, 없으면 targetJobId.
 //
 // profiles 는 가입 시 자동 생성되지 않으므로, 가입 직후 앱이 이 API 로 입력받아야 한다.
 // 사용자 세션 클라이언트를 써서 RLS(본인 행만)가 적용된다.
@@ -15,10 +19,13 @@ type ProfileRow = {
   admission_year: number;
   track_ids: string[];
   current_grade: number | null;
+  primary_roadmap_id: string | null;
+  target_job_id: string | null;
 };
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
-const PROFILE_FIELDS = "name, major_id, admission_year, track_ids, current_grade";
+const PROFILE_FIELDS = "name, major_id, admission_year, track_ids, current_grade, primary_roadmap_id, target_job_id";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toProfile(p: ProfileRow) {
   return {
@@ -27,6 +34,8 @@ function toProfile(p: ProfileRow) {
     admissionYear: p.admission_year,
     trackIds: p.track_ids,
     currentGrade: p.current_grade,
+    primaryRoadmapId: p.primary_roadmap_id,
+    targetJobId: p.target_job_id,
   };
 }
 
@@ -59,6 +68,16 @@ const check = {
       ? (v as number | null)
       : jsonError(422, "invalid_input", "currentGrade 는 1~6 사이 정수여야 합니다.");
   },
+  primaryRoadmapId(v: unknown) {
+    return v === null || (typeof v === "string" && UUID.test(v))
+      ? (v as string | null)
+      : jsonError(422, "invalid_input", "primaryRoadmapId 는 로드맵 ID 또는 null 이어야 합니다.");
+  },
+  targetJobId(v: unknown) {
+    return v === null || (typeof v === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(v))
+      ? (v as string | null)
+      : jsonError(422, "invalid_input", "targetJobId 는 직무 ID 또는 null 이어야 합니다.");
+  },
 };
 const COLUMNS = {
   name: "name",
@@ -66,6 +85,8 @@ const COLUMNS = {
   admissionYear: "admission_year",
   trackIds: "track_ids",
   currentGrade: "current_grade",
+  primaryRoadmapId: "primary_roadmap_id",
+  targetJobId: "target_job_id",
 } as const;
 type Field = keyof typeof COLUMNS;
 
@@ -148,10 +169,16 @@ export async function PATCH(request: Request) {
 
   const fields = (Object.keys(COLUMNS) as Field[]).filter((f) => body[f] !== undefined);
   if (!fields.length) {
-    return jsonError(422, "invalid_input", "바꿀 항목(name, majorId, admissionYear, trackIds, currentGrade)을 보내 주세요.");
+    return jsonError(422, "invalid_input", "바꿀 항목(name, majorId, admissionYear, trackIds, currentGrade, primaryRoadmapId, targetJobId)을 보내 주세요.");
   }
   const values = toColumns(body, fields);
   if (values instanceof Response) return values;
+  if (values.primary_roadmap_id) {
+    const { data: map, error: mapError } = await auth.supabase.from("roadmaps").select("id")
+      .eq("id", values.primary_roadmap_id as string).eq("user_id", auth.userId).maybeSingle();
+    if (mapError) return jsonError(500, "internal", "로드맵을 확인하지 못했습니다.");
+    if (!map) return jsonError(422, "invalid_input", "대표 로드맵은 내 로드맵에서 골라 주세요.", { field: "primaryRoadmapId" });
+  }
 
   const { data, error } = await auth.supabase
     .from("profiles")
@@ -159,6 +186,7 @@ export async function PATCH(request: Request) {
     .eq("user_id", auth.userId)
     .select(PROFILE_FIELDS)
     .maybeSingle();
+  if (error?.code === "23503") return jsonError(422, "invalid_input", "존재하지 않는 직무 또는 로드맵입니다.");
   if (error) {
     console.error("[me] profile update failed:", error.code);
     return jsonError(500, "internal", "내 정보를 저장하지 못했습니다.");

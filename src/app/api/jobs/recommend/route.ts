@@ -5,6 +5,7 @@
 import { COURSE_ID_PATTERN, jsonError } from "@/lib/api/http";
 import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
+import { saveInterest } from "@/lib/api/interests";
 import { generateJson, GeminiError } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { findTrack } from "@/lib/tracks";
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
     return jsonError(503, "upstream_unavailable", "추천 결과를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
 
+  if (interest) await saveInterest(auth.supabase, auth.userId, interest, track?.id ?? null);
   return Response.json({
     recommendations,
     basis: {

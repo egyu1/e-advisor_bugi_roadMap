@@ -9,11 +9,14 @@
 //   요청의 trackIds 로 덮어쓸 수 있고, 빈 배열이면 트랙으로 거르지 않는다. 트랙은 거르기에만 쓰고 Gemini 에 보내지 않는다.
 // 학년: 추천 학기의 내 학년(현재 학년 또는 입학 연도로 계산)에 맞는 과목만 추천한다.
 //   대상 학년이 그 학년이거나 한 학년 아래, 또는 전학년인 과목. 요청의 grade(1~4)로 덮어쓸 수 있다.
-// 이수구분: 과목마다 category·categoryName(전공필수 등)을 준다(내 학번·트랙 기준, 모르면 null).
-//   prioritizeShortage: true 면 내 졸업요건 중 아직 못 채운 이수구분(전공필수 등)의 과목을 앞에 둔다(화면 02·03
-//   "부족한 이수구분 우선"). 후보를 topK 의 3배까지 찾은 뒤 순서를 바꿔 topK 개를 고른다. basis.shortage 로 알려 준다.
+// 이수구분: 과목마다 creditCategory·creditCategoryName·creditTrack 을 준다(내 학번·트랙 기준, 판단 불가면 null).
+//   matchedRequirementIds: 그 과목으로 채울 수 있는 내 미충족 졸업요건 ID(graduation_progress.requirement_id).
+//   prioritizeUnmet: true 면 미충족 졸업요건을 채우는 과목을 앞에 둔다(화면 02·03 "부족한 이수구분 우선").
+//   전체 후보(최대 50개)의 순위를 먼저 정한 뒤 topK 를 자른다. basis.unmetRequirementIds·shortage 로 알려 준다.
+//   (이전 이름 prioritizeShortage 도 받는다)
+// term 을 주면 과목마다 offering(listed / expected)을 준다. 근거 주차의 수업 주제는 evidenceSource.topic(없으면 null).
 // 호출 횟수 제한: 사용자별 AI 호출 합산(lib/api/rate-limit.ts), 넘으면 429.
-import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, TERM_PATTERN } from "@/lib/api/http";
+import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, TERM_PATTERN, weekTopic } from "@/lib/api/http";
 import { limitAiCall } from "@/lib/api/rate-limit";
 import { requireUser } from "@/lib/auth";
 import { categoryFields, resolveCategory, type CreditCategory, type Student } from "@/lib/categories";
@@ -106,7 +109,7 @@ type Body = {
   topK?: unknown;
   trackIds?: unknown;
   grade?: unknown;
-  prioritizeShortage?: unknown;
+  prioritizeShortage?: unknown; prioritizeUnmet?: unknown;
 };
 
 type MatchRow = {
@@ -197,8 +200,9 @@ export async function POST(request: Request) {
   ) {
     return jsonError(422, "invalid_input", "trackIds 는 트랙 ID 0~2개 배열이어야 합니다.");
   }
-  if (body.prioritizeShortage !== undefined && typeof body.prioritizeShortage !== "boolean") {
-    return jsonError(422, "invalid_input", "prioritizeShortage 는 true 또는 false 여야 합니다.");
+  const prioritize = body.prioritizeUnmet ?? body.prioritizeShortage;
+  if (prioritize !== undefined && typeof prioritize !== "boolean") {
+    return jsonError(422, "invalid_input", "prioritizeUnmet 은 true 또는 false 여야 합니다.");
   }
   if (body.grade !== undefined && (!Number.isInteger(body.grade) || (body.grade as number) < 1 || (body.grade as number) > 4)) {
     return jsonError(422, "invalid_input", "grade 는 1~4 사이 정수여야 합니다.");
@@ -225,21 +229,19 @@ export async function POST(request: Request) {
   const myTracks = new Set(trackIds);
   const student: Student = { admissionYear: profile?.admission_year as number | null | undefined, trackIds };
 
-  // 부족한 이수구분: 졸업요건 중 아직 채우지 못한 구분(총학점 제외)
-  const shortage = new Set<CreditCategory>();
-  if (body.prioritizeShortage === true) {
-    const { data: progress, error } = await auth.supabase
-      .from("graduation_progress")
-      .select("category, satisfied")
-      .eq("user_id", auth.userId);
-    if (error) {
-      console.error("[recommend] progress lookup failed:", error.code);
-      return jsonError(500, "internal", "이수 현황을 불러오지 못했습니다.");
-    }
-    for (const row of progress) {
-      if (row.category !== "total" && !row.satisfied) shortage.add(row.category as CreditCategory);
-    }
+  // 미충족 졸업요건(총학점 제외): 과목마다 matchedRequirementIds 를 붙이고, prioritizeUnmet 이면 순서에도 쓴다
+  const { data: progress, error: progressError } = await auth.supabase
+    .from("graduation_progress")
+    .select("requirement_id, category, track_id, satisfied")
+    .eq("user_id", auth.userId);
+  if (progressError) {
+    console.error("[recommend] progress lookup failed:", progressError.code);
+    return jsonError(500, "internal", "이수 현황을 불러오지 못했습니다.");
   }
+  const unmet = progress.filter((row) => row.category !== "total" && !row.satisfied) as {
+    requirement_id: string; category: CreditCategory; track_id: string | null;
+  }[];
+  const shortage = new Set<CreditCategory>(prioritize === true ? unmet.map((u) => u.category) : []);
   const inMyTracks = (courseId: string) => {
     const track = courseTrackId(courseId);
     return !myTracks.size || track === null || myTracks.has(track);
@@ -314,7 +316,7 @@ export async function POST(request: Request) {
     q: JSON.stringify(vector),
     model_name: EMBED_MODEL,
     allowed_ids: allowedIds,
-    k: shortage.size ? Math.min((topK as number) * 3, MAX_TOP_K * 3) : topK,
+    k: prioritize === true ? 50 : topK,
   });
   if (matchError) {
     console.error("[recommend] match_courses failed:", matchError.code);
@@ -331,12 +333,17 @@ export async function POST(request: Request) {
     return jsonError(500, "internal", "과목 정보를 불러오지 못했습니다.");
   }
   const byId = new Map(courses.map((c) => [c.id as string, c]));
-  // 부족한 이수구분 과목을 앞으로(같은 그룹 안에서는 검색 점수 순서 유지)
-  const inShortage = (courseId: string) => {
-    const category = resolveCategory(byId.get(courseId)?.track_rules, student)?.category;
-    return category !== undefined && shortage.has(category) ? 1 : 0;
+  // 과목이 채울 수 있는 미충족 요건: 같은 이수구분이고, 트랙별 요건이면 같은 트랙
+  const matched = (courseId: string) => {
+    const rule = resolveCategory(byId.get(courseId)?.track_rules, student);
+    if (!rule) return [];
+    return unmet
+      .filter((u) => u.category === rule.category && (u.track_id === null || u.track_id === rule.trackId))
+      .map((u) => u.requirement_id);
   };
-  const rows = (shortage.size ? [...found].sort((a, b) => inShortage(b.course_id) - inShortage(a.course_id)) : found)
+  // 미충족 요건을 채우는 과목을 앞으로(같은 그룹 안에서는 검색 점수 순서 유지)
+  const inShortage = (courseId: string) => (matched(courseId).length ? 1 : 0);
+  const rows = (prioritize === true ? [...found].sort((a, b) => inShortage(b.course_id) - inShortage(a.course_id)) : found)
     .slice(0, topK as number);
 
   const reasons = await generateReasons(
@@ -364,9 +371,10 @@ export async function POST(request: Request) {
       // term 을 지정한 경우: 그 학기 개설 판단(listed / expected)
       ...(term ? { offering: offeringStatus((byId.get(r.course_id)?.offerings ?? []) as Offering[], term as string) } : {}),
       evidence: [stripChunkPrefix(r.excerpt, r.week)],
-      evidenceSource: { title: r.source_title, week: r.week },
+      evidenceSource: { title: r.source_title, week: r.week, topic: weekTopic(r.excerpt, r.week) },
+      matchedRequirementIds: matched(r.course_id),
     })),
-    basis: { grade, trackIds, shortage: [...shortage] },
+    basis: { grade, trackIds, shortage: [...shortage], unmetRequirementIds: unmet.map((u) => u.requirement_id) },
     fallback: reasons === null,
   });
 }

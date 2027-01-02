@@ -1,10 +1,11 @@
 // PATCH  /api/todos/{id}  { term?, title?, memo?, section?, position? }
 //   학기를 옮기면 옮길 학기의 학점 상한을 검사한다(교과목만, 초과 시 422 credit_limit_exceeded).
-//   옮길 학기에 개설되지 않는 교과목이면 422(not_offered).
+//   옮길 학기에 개설 근거가 없는 교과목이면 422 course_not_offered(details: { term, courseIds, courses }).
+//   옮길 학기에 같은 과목이 있으면 409(details: { todoId, courseId, term } 기존 항목 위치).
 // DELETE /api/todos/{id}  항목 삭제(이수 기록 course_history 는 유지)
 import { jsonError, TERM_PATTERN, UUID_PATTERN } from "@/lib/api/http";
 import { invalid, readBody } from "@/lib/api/roadmaps";
-import { checkCreditLimit, creditExceededMessage, todoFields, toTodo } from "@/lib/api/todos";
+import { checkCreditLimit, creditExceededMessage, findDuplicate, loadStudent, todoFields, toTodo } from "@/lib/api/todos";
 import { requireUser } from "@/lib/auth";
 import { notOfferedIn, notOfferedMessage } from "@/lib/terms";
 
@@ -57,7 +58,11 @@ export async function PATCH(request: Request, context: Context) {
     const course = todo.courses as unknown as { id: string; name: string; credits: number | string; offerings: unknown } | null;
     if (course) {
       const notOffered = notOfferedIn([course], term);
-      if (notOffered.length) return jsonError(422, "not_offered", notOfferedMessage(notOffered, term), { courses: notOffered });
+      if (notOffered.length) {
+        return jsonError(422, "course_not_offered", notOfferedMessage(notOffered, term), {
+          term, courseIds: notOffered.map((c) => c.courseId), courses: notOffered,
+        });
+      }
     }
     const credits = Number(course?.credits ?? 0);
     const check = await checkCreditLimit(db, todo.roadmap_id, term, credits, id);
@@ -73,13 +78,19 @@ export async function PATCH(request: Request, context: Context) {
 
   const { data, error } = await db.from("todos").update(changes).eq("id", id).select(todoFields).maybeSingle();
   if (error) {
-    if (error.code === "23505") return jsonError(409, "conflict", "옮길 학기에 이미 같은 과목이 있습니다.");
+    if (error.code === "23505") {
+      const course = todo.courses as unknown as { id: string } | null;
+      const dup = course && typeof changes.term === "string"
+        ? await findDuplicate(db, todo.roadmap_id as string, changes.term, { courseIds: [course.id] })
+        : null;
+      return jsonError(409, "conflict", "옮길 학기에 이미 같은 과목이 있습니다.", dup ?? undefined);
+    }
     if (error.code === "23514") return jsonError(422, "credit_limit_exceeded", "학기 학점 상한을 넘습니다. 다시 조회해 주세요.");
     console.error("[todos/id] update failed:", error.code);
     return jsonError(500, "internal", "항목을 수정하지 못했습니다.");
   }
   if (!data) return missingTodo();
-  return Response.json(toTodo(data));
+  return Response.json(toTodo(data, await loadStudent(db, auth.userId)));
 }
 
 export async function DELETE(_request: Request, context: Context) {

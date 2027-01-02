@@ -8,7 +8,8 @@ export type ApiErrorCode =
   | "not_found"
   | "invalid_input"
   | "credit_limit_exceeded"
-  | "not_offered"
+  | "course_not_offered"
+  | "posting_unreadable"
   | "too_many_requests"
   | "upstream_unavailable"
   | "internal";
@@ -29,6 +30,14 @@ export const UUID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f
 
 // "컴퓨터프로그래밍 3주차: 4장 변수와 자료형" -> "4장 변수와 자료형"
 // 적재 시 검색 품질을 위해 붙인 "과목명 N주차: " 접두어를 표시용으로 제거한다.
+// 주차 청크에서 그 주 수업 주제(첫 항목, 100자). 주차 정보가 없거나 비어 있으면 null.
+export function weekTopic(content: string, week: number | null): string | null {
+  if (week === null) return null;
+  const first = stripChunkPrefix(content, week).split(" / ")[0].replace(/\s+/g, " ").replace(/^[-–•·*\s]+/, "").trim();
+  if (!first) return null;
+  return first.length > 100 ? `${first.slice(0, 99)}…` : first;
+}
+
 export function stripChunkPrefix(content: string, week: number | null): string {
   if (week === null) return content;
   const marker = `${week}주차: `;

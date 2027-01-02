@@ -1,6 +1,6 @@
 import { jsonError } from "@/lib/api/http";
 
-export const summaryFields = "id, title, jobId:job_id, visibility, updatedAt:updated_at";
+export const summaryFields = "id, title, jobId:job_id, description, visibility, updatedAt:updated_at";
 export const roadmapFields = `${summaryFields}, terms`;
 
 export function invalid(message: string) {

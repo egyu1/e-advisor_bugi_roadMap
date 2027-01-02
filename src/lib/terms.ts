@@ -40,7 +40,7 @@ export function compareTerms(a: string, b: string): number {
 }
 
 // 담거나 옮기려는 과목 중 term 에 개설되지 않는(자료에도 같은 학기 예상에도 없는) 과목.
-// 422(not_offered) 응답의 details 로 그대로 쓴다.
+// 422(course_not_offered) 응답의 details.courses 로 쓴다.
 export type NotOffered = { courseId: string; name: string; offeredSemesters: ("1" | "2")[] };
 
 export function notOfferedIn(

@@ -1,8 +1,11 @@
+// GET /api/roadmaps/{id}/visibility  공개 설정
+// PUT /api/roadmaps/{id}/visibility  { visibility, showIdentity?, showCourses?, showActivities?, showTermNotes?, authorAlias? }
+//   authorAlias: 공개 화면에 보일 작성자 별칭(1~20자, null 이면 삭제). 실명은 어떤 경우에도 보이지 않는다.
 import { requireUser } from "@/lib/auth";
 import { UUID_PATTERN } from "@/lib/api/http";
 import { invalid, missingRoadmap, readBody, roadmapError } from "@/lib/api/roadmaps";
 
-const fields = "id, visibility, showIdentity:show_identity, showCourses:show_courses, showActivities:show_activities, showTermNotes:show_term_notes";
+const fields = "id, visibility, showIdentity:show_identity, showCourses:show_courses, showActivities:show_activities, showTermNotes:show_term_notes, authorAlias:author_alias";
 const flags = {
   showIdentity: "show_identity",
   showCourses: "show_courses",
@@ -32,7 +35,12 @@ export async function PUT(request: Request, context: Context) {
   if (!body || (body.visibility !== "private" && body.visibility !== "public")) {
     return invalid("visibility는 public 또는 private이어야 합니다.");
   }
-  const changes: Record<string, string | boolean> = { visibility: body.visibility };
+  const changes: Record<string, string | boolean | null> = { visibility: body.visibility };
+  if (body.authorAlias !== undefined) {
+    const alias = body.authorAlias;
+    if (alias !== null && (typeof alias !== "string" || alias.trim().length > 20)) return invalid("별칭은 20자 이내로 입력해 주세요.");
+    changes.author_alias = typeof alias === "string" && alias.trim() ? alias.trim() : null;
+  }
   for (const [key, column] of Object.entries(flags)) {
     const value = body[key];
     if (value === undefined) continue;

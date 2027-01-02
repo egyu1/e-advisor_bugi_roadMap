@@ -1,7 +1,8 @@
-// GET /api/courses?q=&term=&category=&page=&pageSize=
+// GET /api/courses?q=&term=&creditCategory=&page=&pageSize=
 // 과목 검색. q 는 과목명·개요에서 찾고, term 은 개설 학기(예: 2026-1)로 거른다.
-// category(major_required | major_elective | general | other)는 내 학번·트랙 기준 이수구분으로 거른다(화면 03 졸업요건 필터).
-// 응답 과목마다 category·categoryName(전공필수 등)을 준다. 이수구분을 모르면 null.
+// creditCategory(major_required | major_elective | general | other)는 내 학번·트랙 기준 이수구분으로 거른다
+// (화면 03 졸업요건 필터, 이전 이름 category 도 받는다).
+// 응답 과목마다 creditCategory·creditCategoryName(전공필수 등)·creditTrack 을 준다. 판단할 수 없으면 null.
 import type { NextRequest } from "next/server";
 import { jsonError, TERM_PATTERN } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     .trim()
     .slice(0, 50);
   const term = params.get("term");
-  const category = params.get("category") || null;
+  const category = params.get("creditCategory") || params.get("category") || null;
   const page = toPositiveInt(params.get("page"), 1);
   const pageSize = toPositiveInt(params.get("pageSize"), DEFAULT_PAGE_SIZE);
 
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     return jsonError(422, "invalid_input", "term 은 2027-1 형식이어야 합니다.");
   }
   if (category !== null && !isCreditCategory(category)) {
-    return jsonError(422, "invalid_input", "category 는 major_required, major_elective, general, other 중 하나여야 합니다.");
+    return jsonError(422, "invalid_input", "creditCategory 는 major_required, major_elective, general, other 중 하나여야 합니다.");
   }
   if (page === null || pageSize === null || pageSize > MAX_PAGE_SIZE) {
     return jsonError(

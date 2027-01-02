@@ -3,9 +3,7 @@ import {
   invalid, missingRoadmap, nonEmpty, readBody, roadmapError, roadmapFields, validLimit,
 } from "@/lib/api/roadmaps";
 import { requireUser } from "@/lib/auth";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { categoryFields, recordedCategoryFields, type Student } from "@/lib/categories";
-import { offeringStatus, type Offering } from "@/lib/terms";
+import { loadStudent, toTodo, type StudentContext } from "@/lib/api/todos";
 
 type Context = RouteContext<"/api/roadmaps/[id]">;
 type TermSettings = { creditLimit: number; memo?: string | null };
@@ -45,45 +43,12 @@ const detailFields = `${roadmapFields}, todos(
   title, memo, position, status, course:courses(name, credits, offerings, track_rules), activity:extracurriculars(title)
 )`;
 
-type StudentContext = { student: Student; records: Map<string, { category: unknown; trackId: unknown }> };
-
-// 과목 이수구분을 학번·트랙에 맞춰 보여 주고, 이수 완료 과목은 실제 인정 기록을 쓰기 위해.
-// 조회에 실패해도 상세는 돌려준다(기본 이수구분으로 표시).
-async function loadStudent(db: SupabaseClient, userId: string): Promise<StudentContext> {
-  const [{ data: profile }, { data: history }] = await Promise.all([
-    db.from("profiles").select("admission_year, track_ids").eq("user_id", userId).maybeSingle(),
-    db.from("course_history").select("course_id, category, track_id").eq("user_id", userId),
-  ]);
-  return {
-    student: {
-      admissionYear: profile?.admission_year as number | null | undefined,
-      trackIds: profile?.track_ids as string[] | null | undefined,
-    },
-    records: new Map((history ?? []).map((h) => [h.course_id as string, { category: h.category, trackId: h.track_id }])),
-  };
-}
-
-type DetailCourse = { name: string; credits: number | string; offerings?: Offering[]; track_rules?: unknown };
-type DetailTodo = { term: string; status?: string; courseId?: string | null; course: unknown };
-
-// course: { name, credits, offering, category, categoryName, creditTrack }
+// todos[].course: { name, credits, offering, creditCategory, creditCategoryName, creditTrack }
 //   offering: 그 학기 개설 판단(listed / expected / none)
-//   이수 완료(done) 과목은 실제 인정 기록(course_history)의 이수구분, 그 밖에는 학번·트랙 규칙. 모르면 null.
-function toDetail<T extends { terms: unknown; todos: DetailTodo[] }>(data: T, ctx: StudentContext) {
+//   이수 완료(done) 과목은 실제 인정 기록(course_history)의 이수구분, 그 밖에는 학번·트랙 규칙. 판단 불가면 null.
+function toDetail<T extends { terms: unknown; todos: { term: string }[] }>(data: T, ctx: StudentContext) {
   const { terms, todos: rawTodos, ...summary } = data;
-  const todos = rawTodos.map((todo) => {
-    if (!todo.course) return todo;
-    const { track_rules: rules, offerings, ...course } = todo.course as DetailCourse;
-    const record = todo.status === "done" && todo.courseId ? ctx.records.get(todo.courseId) : undefined;
-    return {
-      ...todo,
-      course: {
-        ...course,
-        offering: offeringStatus(offerings ?? [], todo.term),
-        ...(record ? recordedCategoryFields(record) : categoryFields(rules, ctx.student)),
-      },
-    };
-  });
+  const todos = rawTodos.map((todo) => toTodo(todo, ctx) as ReturnType<typeof toTodo> & { term: string });
   const settings = terms as Record<string, TermSettings>;
   const semesters = Object.keys(settings).sort().map((term) => ({
     term,
@@ -93,7 +58,8 @@ function toDetail<T extends { terms: unknown; todos: DetailTodo[] }>(data: T, ct
   return { ...summary, terms: semesters };
 }
 
-// PATCH { title?, jobId?, term?, creditLimit?, memo? }
+// PATCH { title?, jobId?, description?, term?, creditLimit?, memo? }
+//   - description: 로드맵 소개(300자, null 이면 삭제). 공개하면 선배 로드맵 목록·상세에 보인다.
 //   - 새 학기 추가: { term, creditLimit } (둘 다 필요, memo 는 선택)
 //   - 기존 학기 수정: { term, creditLimit? , memo? } 중 보낸 것만 바꾼다. memo: null 이면 학기 메모 삭제(200자 이내).
 //     학기 메모는 학기 단위 메모이고, 과목·활동 항목의 메모(todos.memo)와는 별개다.
@@ -103,8 +69,14 @@ export async function PATCH(request: Request, context: Context) {
   const body = await readBody(request);
   if (!body) return invalid("JSON 객체를 보내 주세요.");
 
-  const { title, jobId, term, creditLimit, memo } = body;
-  const changes: { title?: string; job_id?: string; terms?: Record<string, TermSettings> } = {};
+  const { title, jobId, term, creditLimit, memo, description } = body;
+  const changes: { title?: string; job_id?: string; description?: string | null; terms?: Record<string, TermSettings> } = {};
+  if (description !== undefined) {
+    if (description !== null && (typeof description !== "string" || description.trim().length > 300)) {
+      return invalid("소개는 300자 이내로 입력해 주세요.");
+    }
+    changes.description = typeof description === "string" && description.trim() ? description.trim() : null;
+  }
   if (title !== undefined) {
     if (!nonEmpty(title)) return invalid("제목을 입력해 주세요.");
     changes.title = title.trim();

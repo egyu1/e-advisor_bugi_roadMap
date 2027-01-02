@@ -8,7 +8,7 @@
 //   비교과·직접 입력 항목은 상태만 바뀐다.
 import { jsonError, UUID_PATTERN } from "@/lib/api/http";
 import { invalid, readBody } from "@/lib/api/roadmaps";
-import { todoFields, TODO_STATUSES, toTodo, type TodoStatus } from "@/lib/api/todos";
+import { loadStudent, todoFields, TODO_STATUSES, toTodo, type TodoStatus } from "@/lib/api/todos";
 import { requireUser } from "@/lib/auth";
 import { isCreditCategory, resolveCategory, type CreditCategory } from "@/lib/categories";
 
@@ -84,7 +84,10 @@ export async function PATCH(request: Request, context: RouteContext<"/api/todos/
     if (!updated) return jsonError(409, "conflict", "항목이 변경되었습니다. 다시 조회해 주세요.");
   }
 
-  const { data, error } = await db.from("todos").select(todoFields).eq("id", id).single();
+  const [{ data, error }, ctx] = await Promise.all([
+    db.from("todos").select(todoFields).eq("id", id).single(),
+    loadStudent(db, auth.userId),
+  ]);
   if (error) return jsonError(500, "internal", "항목을 불러오지 못했습니다.");
-  return Response.json(toTodo(data));
+  return Response.json(toTodo(data, ctx));
 }

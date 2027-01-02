@@ -2,6 +2,9 @@
 // 비교과 목록. status: open(신청 마감일이 오늘 이후) · always(마감 없는 자격증, 상시 준비)
 //   · unknown(신청 기간 미확인) · closed(지난 모집, 다음 회차 참고)
 // 정렬: 모집 중(마감 빠른 순) → 상시 → 미확인 → 지난 모집(최근 순)
+// 항목: { id, title, kind, period, link, source, sourceType, suggestedMemo, applyEnd, pointsNote, description, target, status }
+//   sourceType: school(학교 안 기관이 운영) / external(Q-Net 등 외부). kind(활동 유형)와 별개인 출처 분류.
+//   suggestedMemo: 기본 계획 문구. 지금 자료에는 없어 null.
 import { requireUser } from "@/lib/auth";
 import { jsonError } from "@/lib/api/http";
 import { invalid } from "@/lib/api/roadmaps";
@@ -34,6 +37,8 @@ export async function GET(request: Request) {
   const items = (data as Row[])
     .map((row) => ({
       ...row,
+      sourceType: String(row.source ?? "").startsWith("한성대학교") ? ("school" as const) : ("external" as const),
+      suggestedMemo: null,
       status: row.applyEnd
         ? row.applyEnd >= today
           ? ("open" as const)

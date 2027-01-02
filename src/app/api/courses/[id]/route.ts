@@ -1,7 +1,7 @@
 // GET /api/courses/{id}
 // 과목 상세: 기본 정보, 이수구분(내 학번·트랙 기준), 트랙, 대상 학년, 선수과목, 개요, 주차별 계획(강의계획서 청크), 강의계획서 PDF 링크.
 import type { NextRequest } from "next/server";
-import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix } from "@/lib/api/http";
+import { COURSE_ID_PATTERN, jsonError, stripChunkPrefix, weekTopic } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
 import { categoryFields } from "@/lib/categories";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
@@ -82,7 +82,7 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
     skills: c.skills,
     keywords: c.keywords,
     track: courseTrack(c.id),
-    // 이수구분: category(major_required 등)와 categoryName(전공필수 등), 모르면 null
+    // 이수구분: creditCategory(major_required 등), creditCategoryName(전공필수 등), creditTrack. 판단 불가면 null
     ...categoryFields(c.track_rules, {
       admissionYear: profileRes.data?.admission_year as number | null | undefined,
       trackIds: profileRes.data?.track_ids as string[] | null | undefined,
@@ -94,8 +94,10 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/api/courses
     prerequisiteNote: c.prerequisite_note,
     sourceTitle: chunkRes.data[0]?.source_title ?? null,
     pdf,
+    // 주차별 계획: topic 은 그 주 수업 주제(원문 첫 항목), 없으면 null. content 는 원문 전체
     weeklyPlan: chunkRes.data.map((w) => ({
       week: w.week as number,
+      topic: weekTopic(w.content, w.week as number),
       content: stripChunkPrefix(w.content, w.week as number),
     })),
   });

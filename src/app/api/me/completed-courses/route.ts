@@ -1,17 +1,16 @@
 // GET /api/me/completed-courses
 // 내가 이수 완료한 교과목과 학습 내용(포트폴리오 9-7 "완료 과목", 9-10 "완료 교과와 학습 내용").
 // 이수 기록(course_history, 본인 것만 RLS)에 과목 정보와 강의계획서 요약을 붙여 돌려준다.
-// 응답: { items: [{ courseId, name, term, credits, category, categoryName, trackId, overview, weeklyTopics }],
+// 응답: { items: [{ courseId, name, term, credits, creditCategory, creditCategoryName, creditTrack, overview, weeklyTopics }],
 //         totalCredits }
-//   - credits: 인정받은 학점, category: 인정받은 이수구분(완료 처리 때 정해진 값)
+//   - credits: 인정받은 학점, creditCategory·creditTrack: 인정받은 이수구분과 트랙(완료 처리 때 정해진 값)
 //   - weeklyTopics: 강의계획서 주차별 내용(주차당 100자 이내, 최대 15개). 자료가 없으면 빈 배열.
 // 정렬: 이수 학기 순, 같은 학기 안에서는 과목 코드 순.
-import { jsonError, stripChunkPrefix } from "@/lib/api/http";
+import { jsonError, weekTopic } from "@/lib/api/http";
 import { requireUser } from "@/lib/auth";
 import { CATEGORY_NAMES, isCreditCategory } from "@/lib/categories";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
-const MAX_TOPIC = 100;
 const MAX_WEEKS = 15;
 
 export async function GET() {
@@ -49,8 +48,8 @@ export async function GET() {
   for (const chunk of chunkRes.data) {
     const list = weeks.get(chunk.course_id as string) ?? [];
     if (list.length >= MAX_WEEKS || list.some((w) => w.week === chunk.week)) continue;
-    const text = stripChunkPrefix(chunk.content as string, chunk.week as number).replace(/\s+/g, " ").trim();
-    list.push({ week: chunk.week as number, topic: text.length > MAX_TOPIC ? `${text.slice(0, MAX_TOPIC - 1)}…` : text });
+    const topic = weekTopic(chunk.content as string, chunk.week as number);
+    if (topic) list.push({ week: chunk.week as number, topic });
     weeks.set(chunk.course_id as string, list);
   }
 
@@ -62,9 +61,9 @@ export async function GET() {
       name: (course?.name as string | undefined) ?? null,
       term: h.term,
       credits: Number(h.credits),
-      category,
-      categoryName: category ? CATEGORY_NAMES[category] : null,
-      trackId: h.trackId,
+      creditCategory: category,
+      creditCategoryName: category ? CATEGORY_NAMES[category] : null,
+      creditTrack: h.trackId,
       overview: (course?.overview as string | null | undefined) ?? null,
       weeklyTopics: weeks.get(h.courseId as string) ?? [],
     };
